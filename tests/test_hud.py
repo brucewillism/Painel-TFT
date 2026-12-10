@@ -32,9 +32,24 @@ from app.theme import (
     DEFAULT_ACCENT_HEX,
     apply_defaults,
     normalize_hex,
+    normalize_layout,
     normalize_theme,
     resolve_accent,
 )
+
+
+def test_layout_auto_cluster_compact() -> None:
+    assert normalize_layout(None) == "auto"
+    assert normalize_layout("nope") == "auto"
+    assert normalize_layout("cluster") == "cluster"
+    assert normalize_layout("1920x720") == "cluster"
+    assert normalize_layout("wide") == "cluster"
+    assert normalize_layout("7") == "compact"
+    assert normalize_layout("800x480") == "compact"
+    ui = apply_defaults({})
+    assert ui["layout"] == "auto"
+    assert apply_defaults({"layout": "cluster"})["layout"] == "cluster"
+    assert apply_defaults({"layout": "compact"})["layout"] == "compact"
 
 
 def test_default_accent_is_arc_reactor() -> None:

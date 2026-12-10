@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # Abre o Chromium em tela cheia apontando para o painel local.
+# O cluster 12,3" usa LANCER_URL com ?layout=cluster e LANCER_WINDOW=1920,720
+# (veja scripts/setup-pi-kiosk.sh). Sem essas variáveis continua o kiosk 7".
 set -euo pipefail
 URL="${LANCER_URL:-http://127.0.0.1:8080/}"
+WIN="${LANCER_WINDOW:-800,480}"
+SCALE="${LANCER_SCALE:-1}"
 # Espera o backend subir (até ~30 s).
 for _ in $(seq 1 30); do
   if curl -fsS "$URL" >/dev/null 2>&1; then
@@ -42,5 +46,6 @@ exec "$CHROME" \
   --check-for-update-interval=31536000 \
   --overscroll-history-navigation=0 \
   --autoplay-policy=no-user-gesture-required \
-  --window-size=800,480 \
+  --force-device-scale-factor="${SCALE}" \
+  --window-size="${WIN}" \
   --window-position=0,0

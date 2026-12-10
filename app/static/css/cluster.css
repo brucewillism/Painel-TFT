@@ -1,0 +1,359 @@
+/* Cluster 1920×720 — barra 12,3" no lugar do painel de instrumentos.
+   Só entra em vigor com html.layout-cluster (config, URL ou resolução). */
+
+#cluster { display: none; }
+
+html.layout-cluster,
+html.layout-cluster body {
+  width: 1920px;
+  height: 720px;
+  max-width: 1920px;
+  max-height: 720px;
+  overflow: hidden;
+  background: #00060a;
+  cursor: none;
+}
+html.layout-cluster * { cursor: none; }
+
+html.layout-cluster body > *:not(#cluster) { display: none !important; }
+
+html.layout-cluster #cluster {
+  display: grid;
+  grid-template-rows: 40px minmax(0, 1fr);
+  width: 1920px;
+  height: 720px;
+  box-sizing: border-box;
+  padding: 8px 14px 10px;
+  gap: 6px;
+  overflow: hidden;
+  color: #f4fbff;
+  background:
+    radial-gradient(900px 420px at 50% 42%, rgba(0, 216, 255, 0.07), transparent 62%),
+    linear-gradient(180deg, #00080e 0%, #00060a 40%, #000308 100%);
+  font-family: "Rajdhani", "Segoe UI", system-ui, sans-serif;
+}
+
+.cluster-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 0;
+  padding: 0 8px;
+  border-bottom: 1px solid rgba(0, 216, 255, 0.35);
+}
+.cluster-title {
+  font-family: "Orbitron", sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  font-size: 13px;
+  color: #00d8ff;
+}
+.cluster-title em {
+  font-style: normal;
+  margin-left: 10px;
+  letter-spacing: 0.14em;
+  color: #9adff0;
+}
+.cluster-pills {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.cluster-pills span {
+  font-family: "Orbitron", sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  padding: 3px 8px;
+  border: 1px solid rgba(0, 216, 255, 0.35);
+  color: #7fbfcf;
+}
+.cluster-pills span[data-ok="1"] {
+  color: #f4fbff;
+  border-color: #00d8ff;
+  box-shadow: 0 0 10px rgba(0, 216, 255, 0.45);
+}
+
+.cluster-body {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 560px minmax(0, 1fr) 560px;
+  gap: 14px;
+}
+
+.cg {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(0, 216, 255, 0.32);
+  background: linear-gradient(180deg, rgba(0, 28, 38, 0.45), rgba(0, 8, 12, 0.2));
+  overflow: hidden;
+}
+.cg::before,
+.cg::after,
+.cluster-mid::before,
+.cluster-mid::after {
+  content: "";
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+  border-color: #00d8ff;
+  border-style: solid;
+  z-index: 2;
+}
+.cg::before,
+.cluster-mid::before { top: 0; left: 0; border-width: 2px 0 0 2px; }
+.cg::after,
+.cluster-mid::after { bottom: 0; right: 0; border-width: 0 2px 2px 0; }
+
+.cg canvas {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  display: block;
+}
+.cg-foot {
+  flex: 0 0 168px;
+  text-align: center;
+  padding: 0 12px 14px;
+}
+.cg-kicker {
+  font-family: "Orbitron", sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #00d8ff;
+}
+.cg-num {
+  font-family: "Orbitron", sans-serif;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  font-size: 112px;
+  line-height: 0.88;
+  letter-spacing: 0.02em;
+  color: #f7feff;
+  text-shadow: 0 0 16px rgba(0, 216, 255, 0.35);
+}
+.cg-rpm .cg-num { font-size: 84px; letter-spacing: 0; }
+.cg-unit {
+  margin-top: 4px;
+  font-family: "Orbitron", sans-serif;
+  font-size: 16px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #d7f7ff;
+}
+html.layout-cluster body.perf .cg-num { text-shadow: none; }
+
+.cluster-mid {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.cluster-clock {
+  flex: 0 0 auto;
+  text-align: center;
+  font-family: "Orbitron", sans-serif;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-size: 42px;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  color: #f7feff;
+  text-shadow: 0 0 12px rgba(0, 216, 255, 0.28);
+}
+
+.cluster-telltales {
+  flex: 0 0 48px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 2px;
+  padding: 0 4px;
+  border: 1px solid rgba(0, 216, 255, 0.28);
+  background: rgba(0, 12, 18, 0.55);
+}
+.cluster-telltales .telltale {
+  width: auto;
+  flex: 1 1 0;
+  height: 44px;
+}
+.cluster-telltales .telltale svg { width: 22px; height: 16px; }
+.cluster-telltales .telltale .tt-label { font-size: 8px; letter-spacing: 0.04em; }
+
+.cluster-gear-wrap {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 14px;
+  align-items: center;
+  padding: 2px 4px 0;
+}
+#cluster-trans { grid-column: 1; grid-row: 1; text-align: center; }
+#cluster-gear {
+  grid-column: 1;
+  grid-row: 2;
+  width: 96px;
+  height: 96px;
+  margin: 0 auto;
+  border-radius: 50%;
+  border: 2px solid #00d8ff;
+  box-shadow: 0 0 16px rgba(0, 216, 255, 0.35), inset 0 0 12px rgba(0, 216, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Orbitron", sans-serif;
+  font-weight: 900;
+  font-size: 52px;
+  line-height: 1;
+  color: #f7feff;
+  background: rgba(0, 10, 16, 0.75);
+}
+#cluster-gear-strip {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-family: "Orbitron", sans-serif;
+  font-size: 28px;
+  letter-spacing: 0.08em;
+  color: rgba(0, 216, 255, 0.35);
+}
+#cluster-gear-strip span.on {
+  color: #f7feff;
+  text-shadow: 0 0 10px rgba(0, 216, 255, 0.7);
+}
+
+.cluster-stats {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.stat {
+  min-width: 0;
+  padding: 6px 8px 7px;
+  border: 1px solid rgba(0, 216, 255, 0.28);
+  background: rgba(0, 14, 20, 0.55);
+}
+.stat .k {
+  display: block;
+  font-family: "Orbitron", sans-serif;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: #00d8ff;
+}
+.stat b {
+  display: block;
+  margin-top: 2px;
+  font-family: "Orbitron", sans-serif;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-size: 26px;
+  line-height: 1.05;
+  color: #f7feff;
+  white-space: nowrap;
+}
+.stat .sub {
+  display: block;
+  margin-top: 2px;
+  font-family: "Orbitron", sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: #c5eef8;
+  white-space: nowrap;
+}
+.stat.warn b { color: #ffd36a; }
+.stat.bad b { color: #ff8d8d; }
+.stat-track {
+  margin-top: 6px;
+  height: 8px;
+  background: rgba(0, 216, 255, 0.12);
+  border: 1px solid rgba(0, 216, 255, 0.3);
+}
+.stat-track i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: #00d8ff;
+  box-shadow: 0 0 8px rgba(0, 216, 255, 0.6);
+}
+.stat.bad .stat-track i { background: #ff3a3a; box-shadow: none; }
+.stat.warn .stat-track i { background: #ffb000; box-shadow: none; }
+
+.cluster-alert {
+  flex: 0 0 auto;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 4px 8px;
+  font-family: "Orbitron", sans-serif;
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  color: #1a0800;
+  background: #ffb000;
+}
+.cluster-alert.on { display: flex; }
+.cluster-alert.bad { background: #ff3a3a; color: #fff; }
+
+.cluster-map {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  border: 1px solid rgba(0, 216, 255, 0.32);
+  overflow: hidden;
+  background:
+    linear-gradient(rgba(0, 216, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 216, 255, 0.07) 1px, transparent 1px),
+    #021018;
+  background-size: 28px 28px, 28px 28px, auto;
+}
+#cluster-map,
+#cluster-map .leaflet-container {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  font-family: "Rajdhani", sans-serif;
+}
+.cluster-pin {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #f7feff;
+  background: #00d8ff;
+  border-radius: 50%;
+  box-shadow: 0 0 10px #00d8ff;
+}
+.cluster-gps {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 500;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+  font-family: "Orbitron", sans-serif;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: #f7feff;
+  text-shadow: 0 1px 2px #000, 0 0 8px #000;
+}
+.cluster-gps span {
+  background: rgba(0, 8, 12, 0.72);
+  border: 1px solid rgba(0, 216, 255, 0.35);
+  padding: 3px 8px;
+}
