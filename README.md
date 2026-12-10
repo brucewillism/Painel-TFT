@@ -1,12 +1,22 @@
 # Painel TFT — dashboard auxiliar para qualquer carro
 
-Primeira versão de um painel auxiliar para **Raspberry Pi 4 ou 5** com tela de
-**7" (800×480)**. Funciona com qualquer carro que fale OBD2 (ELM327 ou HAT
-CAN). O Mitsubishi Lancer HL 2016 (Brasil, CVT) entra como **um dos perfis de
-exemplo**, não como o único modelo suportado.
+Painel para **Raspberry Pi 4 ou 5**, com qualquer carro que fale OBD2
+(ELM327 ou HAT CAN). O Mitsubishi Lancer HL 2016 (Brasil, CVT) entra como
+**um dos perfis de exemplo**, não como o único modelo suportado.
 
-Esta versão **não substitui o painel original**. O cluster de fábrica fica no
-lugar; esta tela entra como auxiliar (console, suporte 3D ou encaixe no painel).
+Dois formatos, o mesmo backend:
+
+- **7" (800×480)** — central auxiliar, com toque. O cluster de fábrica fica
+  no lugar; esta tela entra no console ou num suporte.
+- **Cluster 12,3" (1920×720)** — barra esticada **no lugar do painel de
+  instrumentos** (sem toque, ~300 nits, atrás da pala). Velocidade à
+  esquerda, rotação à direita, e no meio marcha, combustível, temperatura,
+  tensão, viagem, avisos, relógio e mapa. A partir da **v0.5.0**.
+
+O formato segue a resolução (`auto`), `ui.layout` no `config.yaml`, a
+variável `PAINEL_LAYOUT`, ou a URL (`?layout=cluster` / `?layout=compact`).
+A URL ganha. Em `auto`, uma janela 1920×720 abre o cluster; 800×480 continua
+no HUD de 7".
 
 ## O que ele mostra
 
@@ -132,6 +142,115 @@ do cartão e o sistema pode corromper. Caminhos possíveis:
    Ajustes e espere apagar, ou dê `sudo shutdown -h now` por SSH, e só
    então tire a chave.
 
+## Cluster 12,3" 1920×720 (no lugar do painel)
+
+Pensado para o LCD barra do Lancer HL 2016: 1920×720, sem toque, ~300 nits,
+atrás da pala do cluster (a pala faz sombra, então o fundo fica quase preto
+e os números grandes saem em branco `#f7feff`, com o acento ciano `#00D8FF`
+do HUD). Não usa o carro 3D do HUD de 7" — só os arcos, os números e o mapa
+— para o Pi 4 aguentar essa resolução.
+
+Velocidade à esquerda e rotação à direita, como o painel original. No meio:
+relógio, telltales (farol, setas, freio de mão, injeção, porta, cinto),
+marcha, combustível, temperatura do motor, tensão, viagem e o mapa/GPS que
+o painel já tinha. Os dados são os mesmos do WebSocket `/ws`.
+
+### Escolher o formato
+
+```yaml
+ui:
+  layout: auto       # auto | cluster | compact
+```
+
+| Como | Efeito |
+| --- | --- |
+| `layout: auto` (padrão) | Cluster se a janela tiver pelo menos 1600×600 e proporção ≥ 2 (1920×720 entra). Senão, o HUD 7". |
+| `layout: cluster` | Sempre o cluster. É a linha que se muda para deixar 1920×720 fixo. |
+| `layout: compact` | Sempre o 7" 800×480. |
+| `PAINEL_LAYOUT=cluster` | O mesmo que `layout: cluster`, sem editar o YAML. O serviço instalado pelo script abaixo exporta isso. |
+| `?layout=cluster` ou `?layout=compact` | Ganha da configuração. `1920x720` e `7` também valem. |
+
+O kiosk da barra abre `http://localhost:8080/?layout=cluster&page=gauges&nointro=1`.
+
+### Kiosk no Raspberry Pi
+
+No Pi OS (Bookworm ou Trixie), com desktop gráfico:
+
+```bash
+cd ~/lancer-painel
+chmod +x scripts/*.sh scripts/pi_kiosk_boot.py
+sudo ./scripts/setup-pi-kiosk.sh
+sudo reboot
+```
+
+O script é idempotente. Na segunda vez ele não duplica o bloco do
+`config.txt` nem o `video=` do `cmdline.txt`. O que ele faz:
+
+1. Força **1920×720** na HDMI. No `config.txt` grava um bloco marcado
+   (`hdmi_group=2`, `hdmi_mode=87`, `hdmi_cvt=1920 720 60`). No Pi 4/5 com
+   KMS esse bloco é ignorado pelo firmware; o que vale é
+   `video=HDMI-A-1:1920x720M@60D` no `cmdline.txt`, mais `consoleblank=0`.
+   A porta ao lado da USB-C no Pi 4 é a `HDMI-A-1`. A outra porta:
+   `sudo ./scripts/setup-pi-kiosk.sh --hdmi HDMI-A-2`.
+2. Desliga o descanso de tela (`raspi-config` quando existe, DPMS, swayidle
+   do labwc, `consoleblank=0`, e máscara de sleep/suspend).
+3. Esconde o cursor (`unclutter` no X11 e `cursor: none` no cluster).
+4. Sobe o painel como `lancer-painel.service` no boot, com
+   `PAINEL_LAYOUT=cluster`.
+5. Abre o Chromium em kiosk no login gráfico. Sem desktop, habilita o
+   serviço `painel-tft-cluster.service` (`DISPLAY=:0`).
+
+Reinicie para o modo de vídeo passar a valer. Se a barra ficar preta, a
+placa pode não aceitar o modo CVT: o bloco em `config.txt` está marcado com
+`# BEGIN painel-tft-hdmi` para você ajustar o timing com o manual do LCD.
+
+### Overlay (corte de energia) — opcional
+
+```bash
+sudo ./scripts/setup-pi-kiosk.sh --with-overlay
+sudo reboot
+```
+
+Isso chama `raspi-config nonint do_overlayfs 0`, que acrescenta
+`overlayroot=tmpfs` ao cmdline. A raiz vira um overlay na memória: um corte
+da ignição não corrompe o cartão. Confira com `grep overlayroot /proc/cmdline`.
+
+O outro lado: `data/` (viagens, SQLite, ajustes gravados em runtime) também
+some no desligamento, porque está na raiz. Para guardar a viagem, deixe o
+overlay desligado e use um HAT de desligamento, ou monte uma partição à
+parte como leitura-escrita (`overlayroot=tmpfs:recurse=0` no cmdline, em vez
+de `overlayroot=tmpfs` puro — veja `/etc/overlayroot.conf`). Para reconfigurar
+com o overlay já ligado, o script tenta `mount -o remount,rw /`.
+
+### Alimentação no carro
+
+Não ligue o Pi nos 12 V. O caminho é:
+
+```
+bateria 12 V ── fusível 5 A (lâmina, perto da tomada) ── ACC/ignição
+                         │
+                         └── conversor 12 V → 5 V
+                               Pi 4: 5 V / 3 A contínuos
+                               Pi 5: 5 V / 5 A (27 W), USB-C
+```
+
+O fusível fica no **12 V**, o mais perto possível da derivação. 5 A cobre o
+Pi 5 com folga e abre antes de um curto esquentar o chicote. Terra comum
+com o carro. ACC (não o 12 V permanente) faz o painel acompanhar a chave.
+
+Cortar a ACC no meio de uma escrita estraga o cartão. Duas saídas:
+
+1. **Overlay** (acima), se você aceita perder o log da viagem a cada desligamento.
+2. **HAT de desligamento**, por exemplo o **Geekworm X728**. As células
+   seguram o Pi por alguns segundos depois que a ACC cai; o script da
+   Geekworm (o do manual do X728, GPIO de “energia externa sumiu”) chama
+   `shutdown -h now` e só então o HAT corta os 5 V. O serviço do painel já
+   sai com `LANCER_ALLOW_SHUTDOWN=1`, então o endpoint `/api/shutdown` também
+   pode desligar — o script do HAT, porém, deve chamar o `shutdown` do
+   sistema, que é o que esvazia o SQLite. Siga a pinagem do manual do X728;
+   não invente GPIO. Não alimente a fita de LED nem o Pi pelo pino de 5 V
+   da GPIO.
+
 ## Software — arquitetura
 
 Camadas separadas, para trocar o ELM327 pelo HAT CAN sem mexer na interface:
@@ -175,7 +294,8 @@ chmod +x scripts/*.sh
 ```
 
 O script cria um `.venv`, instala as dependências, habilita o serviço
-`lancer-painel` e o autostart do kiosk.
+`lancer-painel` e o autostart do kiosk de 7". Para a barra 1920×720 use
+`scripts/setup-pi-kiosk.sh` (seção acima) em vez deste autostart.
 
 ### Parear o ELM327 Bluetooth
 
@@ -517,8 +637,9 @@ lancer-painel/
     sources/             # obd, can, gps, simulador
     static/  templates/  # UI (tema vermelho, home, carro, câmeras, mídia)
     static/img/bodies/   # 6 silhuetas laterais + vista de cima (SVG)
-  scripts/               # install, kiosk, pair-elm327, generate-bodies, …
-  systemd/               # serviço e autostart do kiosk
+  CHANGELOG.md
+  scripts/               # install, kiosk, setup-pi-kiosk, pair-elm327, …
+  systemd/               # serviço, drop-in do cluster e autostart do kiosk
   data/                  # trips.sqlite, vehicle-state.json, vehicles/ (fotos)
 ```
 

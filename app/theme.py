@@ -55,6 +55,20 @@ def normalize_hex(value: str | None, fallback: str = DEFAULT_ACCENT_HEX) -> str:
     return raw
 
 
+_LAYOUT_CLUSTER = {"cluster", "wide", "bar", "1920x720", "1920"}
+_LAYOUT_COMPACT = {"compact", "7", "7in", "800x480", "800"}
+
+
+def normalize_layout(value: str | None) -> str:
+    """auto | cluster (1920×720) | compact (7\" 800×480)."""
+    raw = str(value or "auto").strip().lower()
+    if raw in _LAYOUT_CLUSTER:
+        return "cluster"
+    if raw in _LAYOUT_COMPACT:
+        return "compact"
+    return "auto"
+
+
 def normalize_theme(value: str | None) -> str:
     theme = str(value or DEFAULT_THEME).strip().lower()
     theme = _THEME_ALIASES.get(theme, theme)
@@ -95,4 +109,5 @@ def apply_defaults(ui: dict[str, Any] | None) -> dict[str, Any]:
         out["hud_rotate"] = True
     unused = str(out.get("unused_telltales") or "dim").lower()
     out["unused_telltales"] = "hide" if unused in {"hide", "hidden", "off"} else "dim"
+    out["layout"] = normalize_layout(out.get("layout"))
     return out

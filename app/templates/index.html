@@ -2,16 +2,110 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=800, height=480, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <script>
+    (function () {
+      var q = (new URLSearchParams(location.search).get("layout") || "").toLowerCase();
+      var mode = "";
+      if (q === "cluster" || q === "wide" || q === "bar" || q === "1920x720" || q === "1920") mode = "cluster";
+      else if (q === "compact" || q === "7" || q === "7in" || q === "800x480" || q === "800") mode = "compact";
+      if (!mode) {
+        var w = window.innerWidth || 0, h = window.innerHeight || 0;
+        mode = (w >= 1600 && h >= 600 && h <= 960 && w / h >= 2) ? "cluster" : "compact";
+      }
+      document.documentElement.classList.add("layout-" + mode);
+      document.documentElement.setAttribute("data-layout", mode);
+    })();
+  </script>
   <title>Painel TFT</title>
   <link rel="stylesheet" href="/static/vendor/leaflet.css">
   <link rel="stylesheet" href="/static/css/app.css">
   <link rel="stylesheet" href="/static/css/headunit.css">
   <link rel="stylesheet" href="/static/css/extras.css">
   <link rel="stylesheet" href="/static/css/hud.css">
+  <link rel="stylesheet" href="/static/css/cluster.css">
 </head>
 <body class="theme-hud" data-theme="hud" data-accent="arc">
+  <div id="cluster" aria-label="Cluster 1920 por 720">
+    <header class="cluster-bar">
+      <div class="cluster-title">PAINEL TFT <em>2016</em></div>
+      <div class="cluster-pills">
+        <span id="cluster-obd" data-ok="0">OBD</span>
+        <span id="cluster-gps" data-ok="0">GPS</span>
+        <span id="cluster-src">—</span>
+      </div>
+    </header>
+    <div class="cluster-body">
+      <section class="cg cg-speed" aria-label="Velocidade">
+        <canvas id="cluster-speed-canvas"></canvas>
+        <div class="cg-foot">
+          <div class="cg-kicker">Velocidade</div>
+          <div class="cg-num" id="cluster-speed-value">0</div>
+          <div class="cg-unit" id="cluster-speed-unit">km/h</div>
+        </div>
+      </section>
+      <section class="cluster-mid">
+        <div class="cluster-clock" id="cluster-clock">--:--</div>
+        <div class="cluster-telltales hud-telltales" id="cluster-telltales">
+          <div class="telltale" id="ct-low_beam"><svg viewBox="0 0 24 16"><path d="M9 3h3c3 0 6 2 8 5-2 3-5 5-8 5H9"/><path d="M3 4h5M2 8h6M3 12h5"/></svg><span class="tt-label">Farol baixo</span></div>
+          <div class="telltale" id="ct-high_beam"><svg viewBox="0 0 24 16"><path d="M9 3h3c4 0 7 2 9 5-2 3-5 5-9 5H9"/><path d="M2 3h7M2 8h8M2 13h7"/></svg><span class="tt-label">Farol alto</span></div>
+          <div class="telltale" id="ct-parking_lights"><svg viewBox="0 0 24 16"><circle cx="8" cy="8" r="4"/><path d="M13 4h8M13 8h8M13 12h8"/></svg><span class="tt-label">Lanterna</span></div>
+          <div class="telltale" id="ct-turn_left"><svg viewBox="0 0 24 16"><path d="M11 3v3h9v4h-9v3L3 8z"/></svg><span class="tt-label">Seta esq.</span></div>
+          <div class="telltale" id="ct-turn_right"><svg viewBox="0 0 24 16"><path d="M13 3v3H4v4h9v3l8-5z"/></svg><span class="tt-label">Seta dir.</span></div>
+          <div class="telltale warn" id="ct-parking_brake"><svg viewBox="0 0 24 16"><circle cx="8" cy="10" r="4"/><circle cx="16" cy="10" r="4"/><path d="M6 4h12M12 4v3"/></svg><span class="tt-label">Freio</span></div>
+          <div class="telltale alert" id="ct-check_engine"><svg viewBox="0 0 24 16"><path d="M5 10h2l1-3 2 7 2-5 1 3h6"/><rect x="3" y="6" width="4" height="6" rx="1"/><path d="M19 6v8"/></svg><span class="tt-label">Injeção</span></div>
+          <div class="telltale warn" id="ct-door_open"><svg viewBox="0 0 24 16"><path d="M6 2h8v12H6z"/><path d="M14 4l5 1v9h-5"/><circle cx="16.5" cy="9" r="0.6" fill="currentColor"/></svg><span class="tt-label">Porta</span></div>
+          <div class="telltale warn" id="ct-seatbelt"><svg viewBox="0 0 24 16"><circle cx="12" cy="4" r="2"/><path d="M5 14l7-6 7 6M9 14h6"/></svg><span class="tt-label">Cinto</span></div>
+        </div>
+        <div class="cluster-gear-wrap">
+          <div class="cg-kicker" id="cluster-trans">CVT</div>
+          <div id="cluster-gear">P</div>
+          <div id="cluster-gear-strip"></div>
+        </div>
+        <div class="cluster-stats">
+          <div class="stat" id="stat-fuel">
+            <span class="k">Combustível</span>
+            <b id="cluster-fuel">—</b>
+            <span class="sub" id="cluster-range"></span>
+            <div class="stat-track"><i id="cluster-fuel-fill"></i></div>
+          </div>
+          <div class="stat" id="stat-coolant">
+            <span class="k">Temperatura</span>
+            <b id="cluster-coolant">—</b>
+            <span class="sub">motor</span>
+          </div>
+          <div class="stat" id="stat-volt">
+            <span class="k">Tensão</span>
+            <b id="cluster-volt">—</b>
+            <span class="sub">bateria</span>
+          </div>
+          <div class="stat" id="stat-trip">
+            <span class="k">Viagem</span>
+            <b id="cluster-trip">—</b>
+            <span class="sub" id="cluster-trip-time"></span>
+          </div>
+        </div>
+        <div class="cluster-alert" id="cluster-alert"></div>
+        <div class="cluster-map">
+          <div id="cluster-map"></div>
+          <div class="cluster-gps">
+            <span id="cluster-gps-speed">GPS —</span>
+            <span id="cluster-heading">RUMO —</span>
+            <span id="cluster-sats">SAT —</span>
+          </div>
+        </div>
+      </section>
+      <section class="cg cg-rpm" aria-label="Rotação">
+        <canvas id="cluster-rpm-canvas"></canvas>
+        <div class="cg-foot">
+          <div class="cg-kicker">Rotação</div>
+          <div class="cg-num" id="cluster-rpm-value">0</div>
+          <div class="cg-unit">rpm</div>
+        </div>
+      </section>
+    </div>
+  </div>
   <div id="intro" class="intro" hidden>
     <div class="intro-frame">
       <div class="intro-kicker">PAINEL TFT</div>
@@ -657,6 +751,7 @@
   </div>
   <script src="/static/js/setup.js"></script>
   <script src="/static/js/extras.js"></script>
+  <script src="/static/js/cluster.js"></script>
   <script src="/static/js/app.js"></script>
 </body>
 </html>

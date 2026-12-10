@@ -46,6 +46,40 @@
   function $(id) { return document.getElementById(id); }
   function qs(sel) { return document.querySelector(sel); }
   function params() { return new URLSearchParams(location.search); }
+
+  function layoutToken(raw) {
+    var v = String(raw || "").trim().toLowerCase();
+    if (v === "cluster" || v === "wide" || v === "bar" || v === "1920x720" || v === "1920") return "cluster";
+    if (v === "compact" || v === "7" || v === "7in" || v === "800x480" || v === "800") return "compact";
+    if (v === "auto") return "auto";
+    return "";
+  }
+  function autoLayout() {
+    var w = window.innerWidth || 0;
+    var h = window.innerHeight || 0;
+    if (w >= 1600 && h >= 600 && h <= 960 && (w / h) >= 2) return "cluster";
+    return "compact";
+  }
+  function resolveLayout() {
+    var q = layoutToken(params().get("layout"));
+    if (q === "cluster" || q === "compact") return q;
+    var cfg = layoutToken(settings.ui && settings.ui.layout);
+    if (cfg === "cluster" || cfg === "compact") return cfg;
+    return autoLayout();
+  }
+  function applyLayout() {
+    var mode = resolveLayout();
+    var root = document.documentElement;
+    if (root.getAttribute("data-layout") !== mode) {
+      root.classList.remove("layout-cluster", "layout-compact");
+      root.classList.add("layout-" + mode);
+      root.setAttribute("data-layout", mode);
+    }
+    document.body.classList.remove("layout-cluster", "layout-compact");
+    document.body.classList.add("layout-" + mode);
+    if (window.LancerCluster) LancerCluster.setActive(mode === "cluster");
+    return mode;
+  }
   function isCvt() { return (settings.transmission || "cvt") !== "manual"; }
   function perfOn() { return document.body.classList.contains("perf"); }
 
@@ -153,6 +187,7 @@
     var hh = now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/Sao_Paulo" });
     $("clock").textContent = hh;
     if ($("home-clock")) $("home-clock").textContent = hh;
+    if (window.LancerCluster) LancerCluster.clock(hh);
     applyNightMode(now);
   }
   var sunTimes = null;
@@ -290,6 +325,7 @@
   async function playIntro() {
     var q = params();
     if (q.get("nointro") === "1") return;
+    if (document.documentElement.classList.contains("layout-cluster")) return;
     var intro = $("intro");
     intro.hidden = false;
     introPlaying = true;
@@ -450,14 +486,18 @@
       applyPerformance();
       applyAccent();
       applyNightMode(new Date());
+      applyLayout();
     }
-    if (window.LancerHUD) {
-      LancerHUD.update(snap, {
-        units: settings.units,
-        transmission: settings.transmission || (meta.transmission),
-        redline: (settings.alerts && settings.alerts.rpm_high) ? settings.alerts.rpm_high + 1800 : 8000
-      });
-    }
+    var hudCtx = {
+      units: settings.units,
+      transmission: settings.transmission || (meta.transmission),
+      redline: (settings.alerts && settings.alerts.rpm_high) ? settings.alerts.rpm_high + 1800 : 8000,
+      coolantMax: settings.alerts && settings.alerts.coolant_temp_c,
+      voltLow: settings.alerts && settings.alerts.voltage_low_v,
+      voltHigh: settings.alerts && settings.alerts.voltage_high_v
+    };
+    if (window.LancerHUD) LancerHUD.update(snap, hudCtx);
+    if (window.LancerCluster) LancerCluster.update(snap, hudCtx);
     if (window.LancerCar) LancerCar.update(snap);
     renderVehicle(meta.vehicle);
     if (snap.signals && snap.signals.fuel_range_km && $("range-km")) {
@@ -784,6 +824,7 @@
     setInterval(clockTick, 1000);
 
     var status = await loadStatus();
+    applyLayout();
     if (status.vehicle) renderVehicle(status.vehicle);
     window._vehicleInfo = status.vehicle || {};
     initHud();
@@ -796,7 +837,14 @@
     if (status.range) renderRange(status.range);
     try { sunTimes = await (await fetch("/api/companion/sun")).json(); } catch (e) {}
     var mapCfg = await (await fetch("/api/map/config")).json();
-    LancerMap.init(mapCfg);
+    try { LancerMap.init(mapCfg); } catch (e) {}
+    if (window.LancerCluster) LancerCluster.mount(mapCfg);
+    window.addEventListener("resize", function () {
+      if (layoutToken(params().get("layout"))) return;
+      var cfg = layoutToken(settings.ui && settings.ui.layout);
+      if (cfg === "cluster" || cfg === "compact") return;
+      applyLayout();
+    });
     initRangeUi();
     if (status.trip_id) {
       try {
