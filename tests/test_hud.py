@@ -30,11 +30,29 @@ from app.theme import (
     ACCENT_PRESETS,
     DEFAULT_ACCENT,
     DEFAULT_ACCENT_HEX,
+    THEME_ORDER,
     apply_defaults,
+    chrome_for,
+    cycle_theme,
     normalize_hex,
+    normalize_layout,
     normalize_theme,
     resolve_accent,
 )
+
+
+def test_layout_auto_cluster_compact() -> None:
+    assert normalize_layout(None) == "auto"
+    assert normalize_layout("nope") == "auto"
+    assert normalize_layout("cluster") == "cluster"
+    assert normalize_layout("1920x720") == "cluster"
+    assert normalize_layout("wide") == "cluster"
+    assert normalize_layout("7") == "compact"
+    assert normalize_layout("800x480") == "compact"
+    ui = apply_defaults({})
+    assert ui["layout"] == "auto"
+    assert apply_defaults({"layout": "cluster"})["layout"] == "cluster"
+    assert apply_defaults({"layout": "compact"})["layout"] == "compact"
 
 
 def test_default_accent_is_arc_reactor() -> None:
@@ -46,6 +64,23 @@ def test_default_accent_is_arc_reactor() -> None:
     assert ui["accent_hex"] == "#00D8FF"
     assert ui["hud_rotate"] is True
     assert ui["unused_telltales"] == "dim"
+
+
+def test_visual_themes_and_cycle() -> None:
+    assert normalize_theme("moderno") == "moderno"
+    assert normalize_theme("GAMER") == "gamer"
+    assert normalize_theme("vaporwave") == "retro"
+    assert normalize_theme("night") == "noite"
+    assert normalize_theme("sport") == "esportivo"
+    assert normalize_theme("nope") == "hud"
+    assert normalize_theme("Clássico") == "classic"
+    assert chrome_for("gamer") == "hud"
+    assert chrome_for("classic") == "classic"
+    assert cycle_theme("hud", 1) == "classic"
+    assert cycle_theme("noite", 1) == "hud"
+    assert cycle_theme("gamer", -1) == "moderno"
+    assert apply_defaults({"theme": "retro"})["theme"] == "retro"
+    assert len(THEME_ORDER) >= 6
 
 
 def test_theme_classic_and_aliases() -> None:

@@ -56,7 +56,16 @@ alerts:
 ui:
   night_mode: auto         # auto | sunset | on | off  (auto: 18h–6h; sunset usa o GPS)
   brightness: 80           # 0-100, tenta /sys/class/backlight
-  theme: hud               # hud (padrão, wireframe) | classic (Clássico vermelho)
+  # Formato da tela. auto = cluster se a janela for 1920×720 (larga, altura até 960);
+  # senão o HUD 7" 800×480. Para o LCD 12,3" no lugar do cluster, troque para cluster
+  # (ou exporte PAINEL_LAYOUT=cluster — é o que scripts/setup-pi-kiosk.sh faz).
+  # A URL ganha dos dois: ?layout=cluster ou ?layout=compact.
+  layout: auto             # auto | cluster | compact
+  # Tema visual inteiro (medidores, tipo, moldura, fundo), não só a cor.
+  # hud | classic | moderno | gamer | esportivo | retro | noite
+  # A URL ?theme= ganha daqui. PAINEL_THEME / LANCER_THEME também.
+  # Tecla T no teclado (ou POST /api/theme/cycle) troca ao vivo, sem toque.
+  theme: hud
   accent: arc              # arc | red | matrix | amber | violet | white | custom
   accent_hex: "#00D8FF"    # Reator arc (ciano). Seletor no app / PWA.
   performance_mode: false  # desliga glow/pulsos e reduz o 3D para aliviar o Pi 4

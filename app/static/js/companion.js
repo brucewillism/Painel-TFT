@@ -55,7 +55,10 @@
     var ui = settings.ui || {};
     $("accent-hex").value = ui.accent_hex || "#00D8FF";
     $("car-color").value = ui.car_color || "#b1121a";
-    if ($("theme")) $("theme").value = ui.theme === "classic" ? "classic" : "hud";
+    if ($("theme")) {
+      var skins = ["hud", "classic", "moderno", "gamer", "esportivo", "retro", "noite"];
+      $("theme").value = skins.indexOf(ui.theme) >= 0 ? ui.theme : "hud";
+    }
     if ($("hud-rotate")) $("hud-rotate").checked = ui.hud_rotate !== false;
     $("bright").value = ui.brightness || 80;
     $("bright-val").textContent = $("bright").value;

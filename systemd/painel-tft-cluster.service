@@ -1,0 +1,16 @@
+[Unit]
+Description=Chromium kiosk do cluster 1920x720
+After=lancer-painel.service graphical.target
+Wants=lancer-painel.service
+
+[Service]
+Type=simple
+User=__USER__
+Environment=DISPLAY=:0
+Environment=XAUTHORITY=/home/__USER__/.Xauthority
+ExecStart=/usr/local/bin/painel-tft-kiosk
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical.target
