@@ -1,0 +1,40 @@
+/* Moderno — quase sem moldura, tipo sans, muito espaço vazio. */
+html[data-skin="moderno"] {
+  --c-bg: #07080b;
+  --c-bg-mid: #0c0e12;
+  --c-bg-deep: #050608;
+  --c-accent: #d7dde6;
+  --c-text: #f4f7fb;
+  --c-text-dim: #b7c0cc;
+  --c-label: #8b95a3;
+  --c-muted: #8b95a3;
+  --c-pill: #9aa3b0;
+  --c-line: rgba(255, 255, 255, 0.1);
+  --c-line-soft: rgba(255, 255, 255, 0.08);
+  --c-panel: transparent;
+  --c-panel-2: transparent;
+  --c-gauge: transparent;
+  --c-font: "Rajdhani", "Segoe UI", sans-serif;
+  --c-num-weight: 600;
+  --c-num-size: 124px;
+  --c-rpm-size: 92px;
+  --c-num-shadow: none;
+  --c-clock-shadow: none;
+  --c-gear-off: rgba(255, 255, 255, 0.22);
+  --c-wash: rgba(255, 255, 255, 0.03);
+  --c-map: #0a0c10;
+  --c-track: rgba(255, 255, 255, 0.08);
+  --c-radius: 0px;
+}
+html[data-skin="moderno"] .cg::before,
+html[data-skin="moderno"] .cg::after,
+html[data-skin="moderno"] .cluster-mid::before,
+html[data-skin="moderno"] .cluster-mid::after { opacity: 0; }
+html[data-skin="moderno"] .stat,
+html[data-skin="moderno"] .cluster-telltales,
+html[data-skin="moderno"] .cg { border-color: transparent; }
+html[data-skin="moderno"] #cluster-gear {
+  border-width: 1px;
+  box-shadow: none;
+  background: transparent;
+}

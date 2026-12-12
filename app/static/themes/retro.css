@@ -1,0 +1,35 @@
+/* Retrô — LCD rosa/ciano, grade e tipo monoespaçado. */
+html[data-skin="retro"] {
+  --c-bg: #14081c;
+  --c-bg-mid: #1c0c28;
+  --c-bg-deep: #090410;
+  --c-accent: #ff71ce;
+  --c-text: #fff0fb;
+  --c-text-dim: #01cdfe;
+  --c-label: #01cdfe;
+  --c-muted: #e7b6ff;
+  --c-pill: #ffd0f0;
+  --c-line: rgba(255, 113, 206, 0.55);
+  --c-line-soft: rgba(1, 205, 254, 0.35);
+  --c-panel: rgba(20, 6, 32, 0.78);
+  --c-panel-2: rgba(16, 4, 28, 0.86);
+  --c-gauge: repeating-linear-gradient(0deg, rgba(1, 205, 254, 0.05) 0 1px, transparent 1px 4px), #120618;
+  --c-font: "Courier New", ui-monospace, monospace;
+  --c-num-weight: 700;
+  --c-num-size: 92px;
+  --c-rpm-size: 64px;
+  --c-num-shadow: 3px 0 0 rgba(1, 205, 254, 0.55);
+  --c-clock-shadow: 2px 0 0 rgba(255, 113, 206, 0.45);
+  --c-gear-off: rgba(1, 205, 254, 0.35);
+  --c-wash: rgba(255, 113, 206, 0.08);
+  --c-map: #160a20;
+  --c-track: rgba(1, 205, 254, 0.18);
+  --c-radius: 0px;
+}
+html[data-skin="retro"] .cg::before,
+html[data-skin="retro"] .cg::after,
+html[data-skin="retro"] .cluster-mid::before,
+html[data-skin="retro"] .cluster-mid::after {
+  border-color: #01cdfe;
+}
+html[data-skin="retro"] #cluster-gear { border-radius: 4px; }

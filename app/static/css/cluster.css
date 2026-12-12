@@ -3,6 +3,33 @@
 
 #cluster { display: none; }
 
+html.layout-cluster {
+  --c-bg: #00060a;
+  --c-bg-mid: #00080e;
+  --c-bg-deep: #000308;
+  --c-accent: #00d8ff;
+  --c-text: #f7feff;
+  --c-text-dim: #d7f7ff;
+  --c-label: #00d8ff;
+  --c-muted: #9adff0;
+  --c-pill: #7fbfcf;
+  --c-line: rgba(0, 216, 255, 0.35);
+  --c-line-soft: rgba(0, 216, 255, 0.28);
+  --c-panel: rgba(0, 14, 20, 0.55);
+  --c-panel-2: rgba(0, 12, 18, 0.55);
+  --c-gauge: linear-gradient(180deg, rgba(0, 28, 38, 0.45), rgba(0, 8, 12, 0.2));
+  --c-font: "Orbitron", sans-serif;
+  --c-num-weight: 900;
+  --c-num-size: 112px;
+  --c-rpm-size: 84px;
+  --c-num-shadow: 0 0 16px rgba(0, 216, 255, 0.35);
+  --c-clock-shadow: 0 0 12px rgba(0, 216, 255, 0.28);
+  --c-gear-off: rgba(0, 216, 255, 0.35);
+  --c-wash: rgba(0, 216, 255, 0.07);
+  --c-map: #021018;
+  --c-track: rgba(0, 216, 255, 0.12);
+  --c-radius: 0px;
+}
 html.layout-cluster,
 html.layout-cluster body {
   width: 1920px;
@@ -10,7 +37,7 @@ html.layout-cluster body {
   max-width: 1920px;
   max-height: 720px;
   overflow: hidden;
-  background: #00060a;
+  background: var(--c-bg);
   cursor: none;
 }
 html.layout-cluster * { cursor: none; }
@@ -26,10 +53,10 @@ html.layout-cluster #cluster {
   padding: 8px 14px 10px;
   gap: 6px;
   overflow: hidden;
-  color: #f4fbff;
+  color: var(--c-text);
   background:
-    radial-gradient(900px 420px at 50% 42%, rgba(0, 216, 255, 0.07), transparent 62%),
-    linear-gradient(180deg, #00080e 0%, #00060a 40%, #000308 100%);
+    radial-gradient(900px 420px at 50% 42%, var(--c-wash), transparent 62%),
+    linear-gradient(180deg, var(--c-bg-mid) 0%, var(--c-bg) 40%, var(--c-bg-deep) 100%);
   font-family: "Rajdhani", "Segoe UI", system-ui, sans-serif;
 }
 
@@ -39,20 +66,21 @@ html.layout-cluster #cluster {
   justify-content: space-between;
   min-height: 0;
   padding: 0 8px;
-  border-bottom: 1px solid rgba(0, 216, 255, 0.35);
+  border-bottom: 1px solid var(--c-line);
 }
 .cluster-title {
-  font-family: "Orbitron", sans-serif;
+  font-family: var(--c-font);
   font-weight: 700;
   letter-spacing: 0.22em;
   font-size: 13px;
-  color: #00d8ff;
+  color: var(--c-label);
 }
-.cluster-title em {
+.cluster-title em,
+.cluster-skin {
   font-style: normal;
   margin-left: 10px;
   letter-spacing: 0.14em;
-  color: #9adff0;
+  color: var(--c-muted);
 }
 .cluster-pills {
   display: flex;
@@ -60,17 +88,17 @@ html.layout-cluster #cluster {
   align-items: center;
 }
 .cluster-pills span {
-  font-family: "Orbitron", sans-serif;
+  font-family: var(--c-font);
   font-size: 11px;
   letter-spacing: 0.14em;
   padding: 3px 8px;
-  border: 1px solid rgba(0, 216, 255, 0.35);
-  color: #7fbfcf;
+  border: 1px solid var(--c-line);
+  color: var(--c-pill);
 }
 .cluster-pills span[data-ok="1"] {
-  color: #f4fbff;
-  border-color: #00d8ff;
-  box-shadow: 0 0 10px rgba(0, 216, 255, 0.45);
+  color: var(--c-text);
+  border-color: var(--c-accent);
+  box-shadow: var(--c-num-shadow);
 }
 
 .cluster-body {
@@ -86,8 +114,9 @@ html.layout-cluster #cluster {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  border: 1px solid rgba(0, 216, 255, 0.32);
-  background: linear-gradient(180deg, rgba(0, 28, 38, 0.45), rgba(0, 8, 12, 0.2));
+  border: 1px solid var(--c-line);
+  border-radius: var(--c-radius);
+  background: var(--c-gauge);
   overflow: hidden;
 }
 .cg::before,
@@ -99,7 +128,7 @@ html.layout-cluster #cluster {
   width: 16px;
   height: 16px;
   pointer-events: none;
-  border-color: #00d8ff;
+  border-color: var(--c-accent);
   border-style: solid;
   z-index: 2;
 }
@@ -120,30 +149,30 @@ html.layout-cluster #cluster {
   padding: 0 12px 14px;
 }
 .cg-kicker {
-  font-family: "Orbitron", sans-serif;
+  font-family: var(--c-font);
   font-size: 12px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: #00d8ff;
+  color: var(--c-label);
 }
 .cg-num {
-  font-family: "Orbitron", sans-serif;
-  font-weight: 900;
+  font-family: var(--c-font);
+  font-weight: var(--c-num-weight);
   font-variant-numeric: tabular-nums;
-  font-size: 112px;
+  font-size: var(--c-num-size);
   line-height: 0.88;
   letter-spacing: 0.02em;
-  color: #f7feff;
-  text-shadow: 0 0 16px rgba(0, 216, 255, 0.35);
+  color: var(--c-text);
+  text-shadow: var(--c-num-shadow);
 }
-.cg-rpm .cg-num { font-size: 84px; letter-spacing: 0; }
+.cg-rpm .cg-num { font-size: var(--c-rpm-size); letter-spacing: 0; }
 .cg-unit {
   margin-top: 4px;
-  font-family: "Orbitron", sans-serif;
+  font-family: var(--c-font);
   font-size: 16px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: #d7f7ff;
+  color: var(--c-text-dim);
 }
 html.layout-cluster body.perf .cg-num { text-shadow: none; }
 
@@ -160,14 +189,14 @@ html.layout-cluster body.perf .cg-num { text-shadow: none; }
 .cluster-clock {
   flex: 0 0 auto;
   text-align: center;
-  font-family: "Orbitron", sans-serif;
+  font-family: var(--c-font);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   font-size: 42px;
   line-height: 1;
   letter-spacing: 0.08em;
-  color: #f7feff;
-  text-shadow: 0 0 12px rgba(0, 216, 255, 0.28);
+  color: var(--c-text);
+  text-shadow: var(--c-clock-shadow);
 }
 
 .cluster-telltales {
@@ -177,8 +206,8 @@ html.layout-cluster body.perf .cg-num { text-shadow: none; }
   align-items: center;
   gap: 2px;
   padding: 0 4px;
-  border: 1px solid rgba(0, 216, 255, 0.28);
-  background: rgba(0, 12, 18, 0.55);
+  border: 1px solid var(--c-line-soft);
+  background: var(--c-panel-2);
 }
 .cluster-telltales .telltale {
   width: auto;
@@ -205,16 +234,16 @@ html.layout-cluster body.perf .cg-num { text-shadow: none; }
   height: 96px;
   margin: 0 auto;
   border-radius: 50%;
-  border: 2px solid #00d8ff;
-  box-shadow: 0 0 16px rgba(0, 216, 255, 0.35), inset 0 0 12px rgba(0, 216, 255, 0.2);
+  border: 2px solid var(--c-accent);
+  box-shadow: var(--c-num-shadow);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: "Orbitron", sans-serif;
-  font-weight: 900;
+  font-family: var(--c-font);
+  font-weight: var(--c-num-weight);
   font-size: 52px;
   line-height: 1;
-  color: #f7feff;
+  color: var(--c-text);
   background: rgba(0, 10, 16, 0.75);
 }
 #cluster-gear-strip {
@@ -224,14 +253,14 @@ html.layout-cluster body.perf .cg-num { text-shadow: none; }
   justify-content: space-between;
   align-items: center;
   gap: 6px;
-  font-family: "Orbitron", sans-serif;
+  font-family: var(--c-font);
   font-size: 28px;
   letter-spacing: 0.08em;
-  color: rgba(0, 216, 255, 0.35);
+  color: var(--c-gear-off);
 }
 #cluster-gear-strip span.on {
-  color: #f7feff;
-  text-shadow: 0 0 10px rgba(0, 216, 255, 0.7);
+  color: var(--c-text);
+  text-shadow: var(--c-num-shadow);
 }
 
 .cluster-stats {
@@ -243,34 +272,34 @@ html.layout-cluster body.perf .cg-num { text-shadow: none; }
 .stat {
   min-width: 0;
   padding: 6px 8px 7px;
-  border: 1px solid rgba(0, 216, 255, 0.28);
-  background: rgba(0, 14, 20, 0.55);
+  border: 1px solid var(--c-line-soft);
+  background: var(--c-panel);
 }
 .stat .k {
   display: block;
-  font-family: "Orbitron", sans-serif;
+  font-family: var(--c-font);
   font-size: 10px;
   letter-spacing: 0.14em;
-  color: #00d8ff;
+  color: var(--c-label);
 }
 .stat b {
   display: block;
   margin-top: 2px;
-  font-family: "Orbitron", sans-serif;
+  font-family: var(--c-font);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   font-size: 26px;
   line-height: 1.05;
-  color: #f7feff;
+  color: var(--c-text);
   white-space: nowrap;
 }
 .stat .sub {
   display: block;
   margin-top: 2px;
-  font-family: "Orbitron", sans-serif;
+  font-family: var(--c-font);
   font-size: 11px;
   letter-spacing: 0.06em;
-  color: #c5eef8;
+  color: var(--c-muted);
   white-space: nowrap;
 }
 .stat.warn b { color: #ffd36a; }
@@ -278,15 +307,15 @@ html.layout-cluster body.perf .cg-num { text-shadow: none; }
 .stat-track {
   margin-top: 6px;
   height: 8px;
-  background: rgba(0, 216, 255, 0.12);
-  border: 1px solid rgba(0, 216, 255, 0.3);
+  background: var(--c-track);
+  border: 1px solid var(--c-line-soft);
 }
 .stat-track i {
   display: block;
   height: 100%;
   width: 0;
-  background: #00d8ff;
-  box-shadow: 0 0 8px rgba(0, 216, 255, 0.6);
+  background: var(--c-accent);
+  box-shadow: var(--c-num-shadow);
 }
 .stat.bad .stat-track i { background: #ff3a3a; box-shadow: none; }
 .stat.warn .stat-track i { background: #ffb000; box-shadow: none; }
@@ -298,7 +327,7 @@ html.layout-cluster body.perf .cg-num { text-shadow: none; }
   justify-content: center;
   min-height: 28px;
   padding: 4px 8px;
-  font-family: "Orbitron", sans-serif;
+  font-family: var(--c-font);
   font-size: 14px;
   letter-spacing: 0.12em;
   color: #1a0800;
@@ -311,12 +340,12 @@ html.layout-cluster body.perf .cg-num { text-shadow: none; }
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
-  border: 1px solid rgba(0, 216, 255, 0.32);
+  border: 1px solid var(--c-line);
   overflow: hidden;
   background:
-    linear-gradient(rgba(0, 216, 255, 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 216, 255, 0.07) 1px, transparent 1px),
-    #021018;
+    linear-gradient(var(--c-wash) 1px, transparent 1px),
+    linear-gradient(90deg, var(--c-wash) 1px, transparent 1px),
+    var(--c-map);
   background-size: 28px 28px, 28px 28px, auto;
 }
 #cluster-map,
@@ -331,10 +360,10 @@ html.layout-cluster body.perf .cg-num { text-shadow: none; }
 .cluster-pin {
   width: 14px;
   height: 14px;
-  border: 2px solid #f7feff;
-  background: #00d8ff;
+  border: 2px solid var(--c-text);
+  background: var(--c-accent);
   border-radius: 50%;
-  box-shadow: 0 0 10px #00d8ff;
+  box-shadow: var(--c-num-shadow);
 }
 .cluster-gps {
   position: absolute;
@@ -346,14 +375,18 @@ html.layout-cluster body.perf .cg-num { text-shadow: none; }
   justify-content: space-between;
   gap: 8px;
   pointer-events: none;
-  font-family: "Orbitron", sans-serif;
+  font-family: var(--c-font);
   font-size: 13px;
   letter-spacing: 0.08em;
-  color: #f7feff;
+  color: var(--c-text);
   text-shadow: 0 1px 2px #000, 0 0 8px #000;
 }
 .cluster-gps span {
   background: rgba(0, 8, 12, 0.72);
-  border: 1px solid rgba(0, 216, 255, 0.35);
+  border: 1px solid var(--c-line);
   padding: 3px 8px;
+}
+html[data-dim="1"] .cg-num,
+html[data-dim="1"] .cluster-clock {
+  text-shadow: none;
 }

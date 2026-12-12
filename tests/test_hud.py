@@ -30,7 +30,10 @@ from app.theme import (
     ACCENT_PRESETS,
     DEFAULT_ACCENT,
     DEFAULT_ACCENT_HEX,
+    THEME_ORDER,
     apply_defaults,
+    chrome_for,
+    cycle_theme,
     normalize_hex,
     normalize_layout,
     normalize_theme,
@@ -61,6 +64,23 @@ def test_default_accent_is_arc_reactor() -> None:
     assert ui["accent_hex"] == "#00D8FF"
     assert ui["hud_rotate"] is True
     assert ui["unused_telltales"] == "dim"
+
+
+def test_visual_themes_and_cycle() -> None:
+    assert normalize_theme("moderno") == "moderno"
+    assert normalize_theme("GAMER") == "gamer"
+    assert normalize_theme("vaporwave") == "retro"
+    assert normalize_theme("night") == "noite"
+    assert normalize_theme("sport") == "esportivo"
+    assert normalize_theme("nope") == "hud"
+    assert normalize_theme("Clássico") == "classic"
+    assert chrome_for("gamer") == "hud"
+    assert chrome_for("classic") == "classic"
+    assert cycle_theme("hud", 1) == "classic"
+    assert cycle_theme("noite", 1) == "hud"
+    assert cycle_theme("gamer", -1) == "moderno"
+    assert apply_defaults({"theme": "retro"})["theme"] == "retro"
+    assert len(THEME_ORDER) >= 6
 
 
 def test_theme_classic_and_aliases() -> None:

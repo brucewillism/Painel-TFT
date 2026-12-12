@@ -161,8 +161,66 @@
     }
     applyCarPaint();
     applyGaugeLayout();
+    applySkin();
     if (window.LancerHUDCar) setTimeout(function () { LancerHUDCar.resize(); }, 40);
   }
+
+  function resolveSkin() {
+    var fromUrl = window.LancerThemes ? LancerThemes.normalize(params().get("theme")) : "";
+    if (fromUrl) return fromUrl;
+    var fromCfg = window.LancerThemes ? LancerThemes.normalize(settings.ui && settings.ui.theme) : "";
+    return fromCfg || "hud";
+  }
+
+  function applySkin() {
+    var skin = resolveSkin();
+    document.documentElement.setAttribute("data-skin", skin);
+    document.body.setAttribute("data-skin", skin);
+    var chrome = skin === "classic" ? "classic" : "hud";
+    document.body.classList.remove("theme-hud", "theme-classic", "theme-dark");
+    document.body.classList.add(chrome === "classic" ? "theme-classic" : "theme-hud");
+    document.body.setAttribute("data-theme", chrome);
+    if ($("cluster-skin") && window.LancerThemes) $("cluster-skin").textContent = LancerThemes.label(skin);
+    if (skin !== "hud" && window.LancerThemes) {
+      var pal = LancerThemes.palette(skin) || {};
+      if (pal.accent) {
+        document.body.style.setProperty("--accent", pal.accent);
+        document.body.style.setProperty("--cyan", pal.accent);
+      }
+      if (pal.text) {
+        document.body.style.setProperty("--accent-hi", pal.text);
+        document.body.style.setProperty("--text", pal.text);
+      }
+      if (pal.bg) document.body.style.setProperty("--bg", pal.bg);
+      document.body.style.setProperty("--glow", pal.glow && pal.glow !== "none" ? pal.glow : "none");
+    }
+  }
+
+  function cycleSkin(step) {
+    var order = window.LancerThemes ? LancerThemes.order() : ["hud"];
+    var cur = document.documentElement.getAttribute("data-skin") || "hud";
+    var i = order.indexOf(cur);
+    if (i < 0) i = 0;
+    var nxt = order[(i + (step || 1) + order.length) % order.length];
+    if (!settings.ui) settings.ui = {};
+    settings.ui.theme = nxt;
+    if ($("set-theme")) $("set-theme").value = nxt;
+    var url = new URL(location.href);
+    if (url.searchParams.has("theme")) {
+      url.searchParams.set("theme", nxt);
+      history.replaceState(null, "", url);
+    }
+    applyAccent();
+    fetch("/api/theme", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ theme: nxt })
+    }).catch(function () {});
+  }
+  window.LancerThemeCtl = {
+    cycle: cycleSkin,
+    current: function () { return document.documentElement.getAttribute("data-skin") || "hud"; }
+  };
 
   function applyCarPaint() {
     var color = (settings.ui && settings.ui.car_color) || "#b1121a";
@@ -207,6 +265,7 @@
       }
     }
     document.body.classList.toggle("night", on);
+    document.documentElement.setAttribute("data-dim", on ? "1" : "0");
   }
 
   function showPage(name, dir) {
@@ -622,7 +681,11 @@
     $("bright-val").textContent = $("set-bright").value;
     $("set-trans").value = settings.transmission || "cvt";
     $("set-perf").value = (settings.ui && settings.ui.performance_mode) ? "on" : "off";
-    if ($("set-theme")) $("set-theme").value = (settings.ui && settings.ui.theme) === "classic" ? "classic" : "hud";
+    if ($("set-theme")) {
+      var th = (settings.ui && settings.ui.theme) || "hud";
+      if (window.LancerThemes && LancerThemes.normalize(th)) th = LancerThemes.normalize(th);
+      $("set-theme").value = th;
+    }
     if ($("set-hud-rotate")) $("set-hud-rotate").value = (settings.ui && settings.ui.hud_rotate === false) ? "off" : "on";
     if ($("set-unused-tt")) $("set-unused-tt").value = (settings.ui && settings.ui.unused_telltales) === "hide" ? "hide" : "dim";
     var acc = (settings.ui && settings.ui.accent) || "arc";
@@ -822,6 +885,14 @@
 
     clockTick();
     setInterval(clockTick, 1000);
+    document.addEventListener("keydown", function (ev) {
+      var tag = ev.target && ev.target.tagName;
+      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") return;
+      if (ev.key === "t" || ev.key === "T") {
+        ev.preventDefault();
+        cycleSkin(ev.shiftKey ? -1 : 1);
+      }
+    });
 
     var status = await loadStatus();
     applyLayout();
