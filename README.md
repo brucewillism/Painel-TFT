@@ -172,6 +172,39 @@ ui:
 
 O kiosk da barra abre `http://localhost:8080/?layout=cluster&page=gauges&nointro=1`.
 
+### Temas visuais
+
+O tema muda o cluster inteiro: desenho do medidor, ponteiro, tipo, moldura e fundo. Não é só a cor de destaque. A URL ganha da configuração.
+
+```yaml
+ui:
+  theme: hud   # hud | classic | moderno | gamer | esportivo | retro | noite
+```
+
+| Tema | O que muda |
+| --- | --- |
+| `hud` | Wireframe ciano, o padrão. A cor de destaque do seletor continua valendo aqui. |
+| `classic` | Painel analógico: aro cromado, ponteiro laranja, números em serifa, luz quente. No 7" este id continua nos medidores vermelhos antigos. |
+| `moderno` | Arco fino, sans-serif, quase sem moldura. |
+| `gamer` | Segmentos néon, shift light, cantos cortados. |
+| `esportivo` | Fibra de carbono e vermelho, números brancos. |
+| `retro` | Segmentos de LCD rosa/ciano, tipo monoespaçado. |
+| `noite` | Âmbar baixo, sem brilho, para não ofuscar. |
+
+Também dá para forçar com `PAINEL_THEME=gamer` (ou `LANCER_THEME`) e com `?theme=gamer`. Sem toque, a tecla **T** avança e **Shift+T** volta. O mesmo ciclo está em `POST /api/theme/cycle` e a escolha fixa em `POST /api/theme` com `{"theme":"retro"}`. Com `ui.night_mode` em auto (18h–6h ou pôr do sol), o painel tira o glow dos números e fica com `data-dim`, sem trocar o tema escolhido.
+
+No 7" os temas que não são o Clássico só recolorem o HUD (fundo, texto, acento). A grade de 800×480 não muda.
+
+Para criar um tema:
+
+1. Inclua o id em `THEME_ORDER` e `THEME_LABELS` em `app/theme.py` (e o apelido, se quiser, em `_THEME_ALIASES`).
+2. Copie `app/static/themes/moderno.css` para `app/static/themes/<id>.css` e troque `html[data-skin="<id>"]` e as variáveis `--c-*` (cores, tipo, sombra, raio).
+3. Copie `app/static/js/themes/moderno.js`, registre com `LancerThemes.register("<id>", { palette, draw })`. O `draw` recebe o canvas já medido (`box.c`, `box.w`, `box.h`), a fração 0–1 e `opts` (`kind` `"speed"` ou `"rpm"`, `label`, `red`, `yellow`).
+4. Aponte o CSS e o JS em `app/templates/index.html`.
+5. Acrescente o `<option>` em Ajustes e no app companheiro.
+
+O ciclo da tecla T e do endpoint segue `THEME_ORDER`. As fontes do Pi são as que já vêm no painel (Orbitron, Rajdhani) mais serifa e mono do sistema, para funcionar sem internet.
+
 ### Kiosk no Raspberry Pi
 
 No Pi OS (Bookworm ou Trixie), com desktop gráfico:

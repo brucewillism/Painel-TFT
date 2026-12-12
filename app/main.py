@@ -26,6 +26,7 @@ from .sources import build_gps_source, build_vehicle_source
 from .sources.lights import LightsSource
 from .gear import GearSource
 from .theme import apply_defaults as apply_ui_defaults
+from .theme import cycle_theme, normalize_theme, theme_catalog
 from .store import DataStore
 from .tiles import tile_response, tiles_available
 from .trips import TripLogger
@@ -391,6 +392,46 @@ def put_settings(body: SettingsPatch, request: Request) -> dict:
         state.cfg["transmission"] = mode
     _publish_settings()
     return state.settings
+
+
+class ThemeBody(BaseModel):
+    theme: str = "hud"
+
+
+def _apply_theme(name: str) -> str:
+    skin = normalize_theme(name)
+    state.settings.setdefault("ui", {})["theme"] = skin
+    state.settings["ui"] = apply_ui_defaults(state.settings["ui"])
+    state.cfg.setdefault("ui", {})["theme"] = state.settings["ui"]["theme"]
+    _publish_settings()
+    return state.settings["ui"]["theme"]
+
+
+@app.get("/api/theme")
+def get_theme() -> dict:
+    ui = (state.settings or {}).get("ui") or {}
+    return {"theme": ui.get("theme") or "hud", "themes": theme_catalog()}
+
+
+@app.post("/api/theme")
+def post_theme(body: ThemeBody, request: Request) -> dict:
+    """Fixa o tema visual. Sem toque: tecla T no kiosk, ou este endpoint."""
+    _deny_valet("ajustes")
+    if not _allow_write(request):
+        raise HTTPException(401, "Pareie o app com o PIN para alterar os ajustes.")
+    skin = _apply_theme(body.theme)
+    return {"theme": skin, "themes": theme_catalog()}
+
+
+@app.post("/api/theme/cycle")
+def post_theme_cycle(request: Request, step: int = 1) -> dict:
+    """Avança (step=1) ou volta (step=-1) na lista de temas."""
+    _deny_valet("ajustes")
+    if not _allow_write(request):
+        raise HTTPException(401, "Pareie o app com o PIN para alterar os ajustes.")
+    cur = ((state.settings or {}).get("ui") or {}).get("theme")
+    skin = _apply_theme(cycle_theme(cur, step))
+    return {"theme": skin, "themes": theme_catalog()}
 
 
 def _set_brightness(percent: int) -> None:

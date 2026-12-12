@@ -1,0 +1,38 @@
+/* Esportivo — fibra de carbono e vermelho. Números brancos, alto contraste. */
+html[data-skin="esportivo"] {
+  --c-bg: #070707;
+  --c-bg-mid: #101010;
+  --c-bg-deep: #030303;
+  --c-accent: #e10600;
+  --c-text: #fff4f2;
+  --c-text-dim: #ffd0c8;
+  --c-label: #ff4a3a;
+  --c-muted: #e7b2aa;
+  --c-pill: #ffc7c0;
+  --c-line: rgba(225, 6, 0, 0.65);
+  --c-line-soft: rgba(255, 255, 255, 0.14);
+  --c-panel: rgba(8, 8, 8, 0.82);
+  --c-panel-2: rgba(8, 8, 8, 0.88);
+  --c-gauge: linear-gradient(180deg, rgba(40, 0, 0, 0.35), rgba(0, 0, 0, 0.45));
+  --c-font: "Rajdhani", "Segoe UI", sans-serif;
+  --c-num-weight: 700;
+  --c-num-size: 116px;
+  --c-rpm-size: 86px;
+  --c-num-shadow: none;
+  --c-clock-shadow: none;
+  --c-gear-off: rgba(255, 80, 60, 0.4);
+  --c-wash: rgba(225, 6, 0, 0.08);
+  --c-map: #0c0c0c;
+  --c-track: rgba(225, 6, 0, 0.25);
+  --c-radius: 2px;
+}
+html[data-skin="esportivo"].layout-cluster #cluster {
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 4px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.35) 0 2px, transparent 2px 4px),
+    #090909;
+}
+html[data-skin="esportivo"] .cg::before,
+html[data-skin="esportivo"] .cg::after,
+html[data-skin="esportivo"] .cluster-mid::before,
+html[data-skin="esportivo"] .cluster-mid::after { opacity: 0; }

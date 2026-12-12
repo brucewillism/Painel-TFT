@@ -1,0 +1,42 @@
+/* Gamer — néon, cantos cortados e varredura leve. Os números ficam claros. */
+html[data-skin="gamer"] {
+  --c-bg: #07010f;
+  --c-bg-mid: #12041c;
+  --c-bg-deep: #05010a;
+  --c-accent: #ff2bd6;
+  --c-text: #f4fff8;
+  --c-text-dim: #d6ffe4;
+  --c-label: #39ff14;
+  --c-muted: #c9b6ff;
+  --c-pill: #e7c6ff;
+  --c-line: rgba(255, 43, 214, 0.55);
+  --c-line-soft: rgba(57, 255, 20, 0.28);
+  --c-panel: rgba(20, 0, 30, 0.72);
+  --c-panel-2: rgba(12, 0, 20, 0.8);
+  --c-gauge: linear-gradient(160deg, rgba(255, 43, 214, 0.12), rgba(57, 255, 20, 0.05) 40%, rgba(0, 0, 0, 0.2));
+  --c-font: "Orbitron", sans-serif;
+  --c-num-weight: 900;
+  --c-num-size: 108px;
+  --c-rpm-size: 80px;
+  --c-num-shadow: 0 0 12px rgba(57, 255, 20, 0.35);
+  --c-clock-shadow: 0 0 10px rgba(255, 43, 214, 0.45);
+  --c-gear-off: rgba(255, 43, 214, 0.35);
+  --c-wash: rgba(122, 92, 255, 0.12);
+  --c-map: #100818;
+  --c-track: rgba(57, 255, 20, 0.15);
+  --c-radius: 0px;
+}
+html[data-skin="gamer"] .cg,
+html[data-skin="gamer"] .stat,
+html[data-skin="gamer"] .cluster-telltales,
+html[data-skin="gamer"] .cluster-map {
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+}
+html[data-skin="gamer"].layout-cluster body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(0, 0, 0, 0.13) 3px 4px);
+  z-index: 8;
+}

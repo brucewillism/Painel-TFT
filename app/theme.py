@@ -14,9 +14,31 @@ ACCENT_PRESETS: dict[str, dict[str, str]] = {
     "white": {"hex": "#F4FBFF", "label": "Branco"},
 }
 
-DEFAULT_THEME = "hud"  # hud | classic  (classic = "Clássico vermelho")
+DEFAULT_THEME = "hud"  # hud | classic | moderno | gamer | esportivo | retro | noite
 DEFAULT_ACCENT = "arc"
 DEFAULT_ACCENT_HEX = ACCENT_PRESETS[DEFAULT_ACCENT]["hex"]
+
+# Ordem do ciclo (tecla T e POST /api/theme/cycle). O id `classic` é o
+# Clássico analógico; no layout de 7" ele continua trocando para os
+# medidores vermelhos que já existiam.
+THEME_ORDER: tuple[str, ...] = (
+    "hud",
+    "classic",
+    "moderno",
+    "gamer",
+    "esportivo",
+    "retro",
+    "noite",
+)
+THEME_LABELS: dict[str, str] = {
+    "hud": "HUD",
+    "classic": "Clássico",
+    "moderno": "Moderno",
+    "gamer": "Gamer",
+    "esportivo": "Esportivo",
+    "retro": "Retrô",
+    "noite": "Noite",
+}
 
 _ACCENT_ALIASES = {
     "cyan": "arc",
@@ -33,11 +55,26 @@ _THEME_ALIASES = {
     "classic-red": "classic",
     "classico": "classic",
     "clássico": "classic",
+    "analog": "classic",
+    "analógico": "classic",
+    "analogico": "classic",
     "vermelho": "classic",
     "red-classic": "classic",
     "dark": "hud",
     "wireframe": "hud",
     "reactor": "hud",
+    "modern": "moderno",
+    "minimal": "moderno",
+    "ev": "moderno",
+    "racing": "gamer",
+    "game": "gamer",
+    "sport": "esportivo",
+    "carbon": "esportivo",
+    "vaporwave": "retro",
+    "retrô": "retro",
+    "lcd": "retro",
+    "night": "noite",
+    "dim": "noite",
 }
 
 
@@ -70,9 +107,31 @@ def normalize_layout(value: str | None) -> str:
 
 
 def normalize_theme(value: str | None) -> str:
+    """Id do tema visual. Desconhecido volta para hud.
+
+    `classic` (e o alias Clássico) continua sendo o id histórico: no cluster
+    desenha o painel analógico; no 7" mantém os medidores vermelhos.
+    """
     theme = str(value or DEFAULT_THEME).strip().lower()
     theme = _THEME_ALIASES.get(theme, theme)
-    return "classic" if theme == "classic" else "hud"
+    if theme in THEME_ORDER:
+        return theme
+    return "hud"
+
+
+def chrome_for(theme: str | None) -> str:
+    """Modo da página de 7": só `classic` troca o miolo para os medidores antigos."""
+    return "classic" if normalize_theme(theme) == "classic" else "hud"
+
+
+def cycle_theme(current: str | None, step: int = 1) -> str:
+    cur = normalize_theme(current)
+    idx = THEME_ORDER.index(cur)
+    return THEME_ORDER[(idx + int(step)) % len(THEME_ORDER)]
+
+
+def theme_catalog() -> list[dict[str, str]]:
+    return [{"id": key, "label": THEME_LABELS[key]} for key in THEME_ORDER]
 
 
 def resolve_accent(ui: dict[str, Any] | None) -> tuple[str, str]:

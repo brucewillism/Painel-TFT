@@ -1,0 +1,35 @@
+/* Clássico — aro quente, fundo marrom, serifa. O desenho do ponteiro está no canvas. */
+html[data-skin="classic"] {
+  --c-bg: #100c08;
+  --c-bg-mid: #1a140e;
+  --c-bg-deep: #070504;
+  --c-accent: #ff9a2e;
+  --c-text: #fff6e8;
+  --c-text-dim: #f0d7b0;
+  --c-label: #ffb15a;
+  --c-muted: #e4c49a;
+  --c-pill: #d7b48a;
+  --c-line: rgba(255, 186, 110, 0.45);
+  --c-line-soft: rgba(255, 186, 110, 0.28);
+  --c-panel: rgba(28, 18, 10, 0.72);
+  --c-panel-2: rgba(22, 14, 8, 0.8);
+  --c-gauge: radial-gradient(circle at 50% 42%, #3a2a1c, #120e0a 72%);
+  --c-font: "Liberation Serif", "Times New Roman", Georgia, serif;
+  --c-num-weight: 700;
+  --c-num-size: 104px;
+  --c-rpm-size: 76px;
+  --c-num-shadow: none;
+  --c-clock-shadow: none;
+  --c-gear-off: rgba(255, 214, 170, 0.35);
+  --c-wash: rgba(255, 150, 50, 0.08);
+  --c-map: #1a120c;
+  --c-track: rgba(255, 170, 80, 0.16);
+  --c-radius: 10px;
+}
+html[data-skin="classic"] .cg::before,
+html[data-skin="classic"] .cg::after,
+html[data-skin="classic"] .cluster-mid::before,
+html[data-skin="classic"] .cluster-mid::after { opacity: 0; }
+html[data-skin="classic"] .cg {
+  box-shadow: inset 0 0 0 2px #8d877c, inset 0 0 28px rgba(255, 140, 40, 0.16);
+}

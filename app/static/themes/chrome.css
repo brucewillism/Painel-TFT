@@ -1,0 +1,39 @@
+/* O layout de 7" continua no lugar. Temas que não são o Clássico só
+   recolorem o HUD existente (fundo, texto, acento). O Clássico segue
+   usando os medidores vermelhos de theme-classic. */
+html[data-skin="moderno"] body.theme-hud {
+  --bg: #07080b;
+  --bg-2: #0c0e12;
+  --text: #f4f7fb;
+  --muted: #9aa3b0;
+  --accent: #d7dde6;
+}
+html[data-skin="gamer"] body.theme-hud {
+  --bg: #07010f;
+  --bg-2: #12041c;
+  --text: #f4fff8;
+  --muted: #d8c4ee;
+  --accent: #ff2bd6;
+}
+html[data-skin="esportivo"] body.theme-hud {
+  --bg: #070707;
+  --bg-2: #141414;
+  --text: #fff4f2;
+  --muted: #e7b2aa;
+  --accent: #e10600;
+}
+html[data-skin="retro"] body.theme-hud {
+  --bg: #14081c;
+  --bg-2: #1c0c28;
+  --text: #fff0fb;
+  --muted: #e7b6ff;
+  --accent: #ff71ce;
+}
+html[data-skin="noite"] body.theme-hud {
+  --bg: #050403;
+  --bg-2: #0a0806;
+  --text: #ffe7c2;
+  --muted: #c9a67a;
+  --accent: #ffb25a;
+  --glow: none;
+}

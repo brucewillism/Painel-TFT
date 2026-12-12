@@ -1,0 +1,33 @@
+/* Noite — âmbar baixo, sem glow, para não refletir no para-brisa. */
+html[data-skin="noite"] {
+  --c-bg: #050403;
+  --c-bg-mid: #0a0806;
+  --c-bg-deep: #020201;
+  --c-accent: #ffb25a;
+  --c-text: #ffe7c2;
+  --c-text-dim: #e7c79a;
+  --c-label: #ffb25a;
+  --c-muted: #c9a67a;
+  --c-pill: #e7c79a;
+  --c-line: rgba(255, 178, 90, 0.28);
+  --c-line-soft: rgba(255, 178, 90, 0.16);
+  --c-panel: rgba(12, 8, 4, 0.8);
+  --c-panel-2: rgba(8, 6, 3, 0.88);
+  --c-gauge: #080604;
+  --c-font: "Rajdhani", "Segoe UI", sans-serif;
+  --c-num-weight: 700;
+  --c-num-size: 112px;
+  --c-rpm-size: 84px;
+  --c-num-shadow: none;
+  --c-clock-shadow: none;
+  --c-gear-off: rgba(255, 178, 90, 0.28);
+  --c-wash: rgba(255, 178, 90, 0.04);
+  --c-map: #070604;
+  --c-track: rgba(255, 178, 90, 0.16);
+  --c-radius: 0px;
+}
+html[data-skin="noite"] .cg::before,
+html[data-skin="noite"] .cg::after,
+html[data-skin="noite"] .cluster-mid::before,
+html[data-skin="noite"] .cluster-mid::after { opacity: 0.45; }
+html[data-skin="noite"] .cluster-map { filter: saturate(0.2) brightness(0.55); }

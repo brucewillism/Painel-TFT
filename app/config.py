@@ -42,6 +42,8 @@ def _env_overrides() -> dict:
         "PAINEL_PROFILE": ("profile", str),
         "PAINEL_LAYOUT": ("ui.layout", str),
         "LANCER_LAYOUT": ("ui.layout", str),
+        "PAINEL_THEME": ("ui.theme", str),
+        "LANCER_THEME": ("ui.theme", str),
         "PAINEL_PHOTO_KEY": ("car_photo.api_key", str),
         "LANCER_PHOTO_KEY": ("car_photo.api_key", str),
         "PAINEL_COMPANION_PIN": ("companion.pin", str),

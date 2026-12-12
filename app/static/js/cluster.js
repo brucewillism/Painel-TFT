@@ -3,9 +3,6 @@
 (function (global) {
   "use strict";
 
-  var START = Math.PI * 0.78;
-  var END = Math.PI * 2.22;
-  var SWEEP = END - START;
   var TELLTALES = [
     "low_beam", "high_beam", "parking_lights", "turn_left", "turn_right",
     "parking_brake", "check_engine", "door_open", "seatbelt"
@@ -25,9 +22,6 @@
   function val(snap, key, def) {
     var s = snap && snap.signals && snap.signals[key];
     return s && s.value != null ? s.value : def;
-  }
-  function polar(cx, cy, r, a) {
-    return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
   }
   function clamp01(v) { return Math.max(0, Math.min(1, v || 0)); }
 
@@ -66,85 +60,11 @@
     return { c: c, w: w, h: h };
   }
 
-  function strokeArc(c, cx, cy, r, a0, a1, color, width) {
-    if (a1 <= a0 + 0.001) return;
-    c.beginPath();
-    c.arc(cx, cy, r, a0, a1);
-    c.strokeStyle = color;
-    c.lineWidth = width;
-    c.lineCap = "butt";
-    c.stroke();
-  }
-
   function draw(canvas, frac, opts) {
     var box = ctx2d(canvas);
-    if (!box) return;
-    var c = box.c;
-    var w = box.w;
-    var h = box.h;
-    frac = clamp01(frac);
-    c.clearRect(0, 0, w, h);
-    var cx = w / 2;
-    var cy = h * 0.56;
-    var r = Math.min(w * 0.40, h * 0.46);
-    var perf = document.body.classList.contains("perf");
-    strokeArc(c, cx, cy, r, START, END, "rgba(0, 216, 255, 0.22)", 12);
-    if (opts.red != null) {
-      strokeArc(c, cx, cy, r, START + opts.red * SWEEP, END, "rgba(255, 58, 58, 0.9)", 12);
-    }
-    if (opts.yellow != null && opts.red != null) {
-      strokeArc(c, cx, cy, r, START + opts.yellow * SWEEP, START + opts.red * SWEEP, "rgba(255, 176, 0, 0.85)", 12);
-    }
-    var endV = START + frac * SWEEP;
-    var color = "#00D8FF";
-    if (opts.red != null && frac >= opts.red) color = "#ff3a3a";
-    else if (opts.yellow != null && frac >= opts.yellow) color = "#ffb000";
-    if (!perf) {
-      c.shadowColor = color;
-      c.shadowBlur = 14;
-    }
-    strokeArc(c, cx, cy, r, START, endV, color, 12);
-    c.shadowBlur = 0;
-
-    var steps = (opts.ticks || 6) * 4;
-    var i;
-    for (i = 0; i <= steps; i++) {
-      var major = i % 4 === 0;
-      var ang = START + (i / steps) * SWEEP;
-      var a = polar(cx, cy, r - (major ? 18 : 10), ang);
-      var b = polar(cx, cy, r + 2, ang);
-      c.beginPath();
-      c.moveTo(a[0], a[1]);
-      c.lineTo(b[0], b[1]);
-      c.strokeStyle = major ? "#d7f7ff" : "rgba(0, 216, 255, 0.45)";
-      c.lineWidth = major ? 2 : 1;
-      c.stroke();
-    }
-    var majors = opts.ticks || 6;
-    c.fillStyle = "#b7ecf8";
-    c.font = "12px Orbitron, sans-serif";
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    for (i = 0; i <= majors; i++) {
-      var t = i / majors;
-      var p = polar(cx, cy, r - 34, START + t * SWEEP);
-      c.fillText(opts.label(t), p[0], p[1]);
-    }
-    var tip = polar(cx, cy, r - 22, endV);
-    c.beginPath();
-    c.moveTo(cx, cy);
-    c.lineTo(tip[0], tip[1]);
-    c.strokeStyle = "#f7feff";
-    c.lineWidth = 2.5;
-    c.stroke();
-    c.beginPath();
-    c.arc(cx, cy, 6, 0, Math.PI * 2);
-    c.fillStyle = "#00D8FF";
-    c.fill();
-    c.beginPath();
-    c.arc(cx, cy, 2.5, 0, Math.PI * 2);
-    c.fillStyle = "#f7feff";
-    c.fill();
+    if (!box || !global.LancerThemes) return;
+    var skin = document.documentElement.getAttribute("data-skin") || "hud";
+    LancerThemes.draw(skin, box, frac, opts);
   }
 
   function setText(id, text) {
@@ -175,10 +95,12 @@
     var redF = redline / rpm.max;
     draw($("cluster-speed-canvas"), speed.display / speed.max, {
       ticks: 6,
+      kind: "speed",
       label: function (t) { return String(Math.round(t * speed.max)); }
     });
     draw($("cluster-rpm-canvas"), rpm.display / rpm.max, {
       ticks: 8,
+      kind: "rpm",
       yellow: 0.7,
       red: redF,
       label: function (t) { return String(Math.round(t * 8)); }

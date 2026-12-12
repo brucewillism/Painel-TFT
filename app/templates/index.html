@@ -16,6 +16,11 @@
       }
       document.documentElement.classList.add("layout-" + mode);
       document.documentElement.setAttribute("data-layout", mode);
+      var theme = (new URLSearchParams(location.search).get("theme") || "").toLowerCase();
+      var skins = { classico: "classic", "clássico": "classic", modern: "moderno", vaporwave: "retro", "retrô": "retro", night: "noite", racing: "gamer", sport: "esportivo" };
+      theme = skins[theme] || theme;
+      var known = { hud: 1, classic: 1, moderno: 1, gamer: 1, esportivo: 1, retro: 1, noite: 1 };
+      document.documentElement.setAttribute("data-skin", known[theme] ? theme : "hud");
     })();
   </script>
   <title>Painel TFT</title>
@@ -25,11 +30,18 @@
   <link rel="stylesheet" href="/static/css/extras.css">
   <link rel="stylesheet" href="/static/css/hud.css">
   <link rel="stylesheet" href="/static/css/cluster.css">
+  <link rel="stylesheet" href="/static/themes/classic.css">
+  <link rel="stylesheet" href="/static/themes/moderno.css">
+  <link rel="stylesheet" href="/static/themes/gamer.css">
+  <link rel="stylesheet" href="/static/themes/esportivo.css">
+  <link rel="stylesheet" href="/static/themes/retro.css">
+  <link rel="stylesheet" href="/static/themes/noite.css">
+  <link rel="stylesheet" href="/static/themes/chrome.css">
 </head>
 <body class="theme-hud" data-theme="hud" data-accent="arc">
   <div id="cluster" aria-label="Cluster 1920 por 720">
     <header class="cluster-bar">
-      <div class="cluster-title">PAINEL TFT <em>2016</em></div>
+      <div class="cluster-title">PAINEL TFT <em>2016</em> <span class="cluster-skin" id="cluster-skin">HUD</span></div>
       <div class="cluster-pills">
         <span id="cluster-obd" data-ok="0">OBD</span>
         <span id="cluster-gps" data-ok="0">GPS</span>
@@ -463,8 +475,13 @@
       <div class="settings-grid">
         <label>Visual
           <select id="set-theme">
-            <option value="hud">HUD Reator (padrão)</option>
-            <option value="classic">Clássico vermelho</option>
+            <option value="hud">HUD wireframe (padrão)</option>
+            <option value="classic">Clássico analógico</option>
+            <option value="moderno">Moderno</option>
+            <option value="gamer">Gamer</option>
+            <option value="esportivo">Esportivo</option>
+            <option value="retro">Retrô</option>
+            <option value="noite">Noite</option>
           </select>
         </label>
         <label>Cor de destaque
@@ -749,6 +766,14 @@
       </div>
     </div>
   </div>
+  <script src="/static/js/themes/engine.js"></script>
+  <script src="/static/js/themes/hud.js"></script>
+  <script src="/static/js/themes/classic.js"></script>
+  <script src="/static/js/themes/moderno.js"></script>
+  <script src="/static/js/themes/gamer.js"></script>
+  <script src="/static/js/themes/esportivo.js"></script>
+  <script src="/static/js/themes/retro.js"></script>
+  <script src="/static/js/themes/noite.js"></script>
   <script src="/static/js/setup.js"></script>
   <script src="/static/js/extras.js"></script>
   <script src="/static/js/cluster.js"></script>
