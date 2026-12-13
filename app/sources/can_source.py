@@ -189,6 +189,8 @@ class CanVehicleSource(VehicleSource):
         if status and len(status) >= 2:
             # PID 01: byte A bit 7 = MIL
             mil = bool(status[1] & 0x80)
+        from ..dtc_pt import enrich
+        out = enrich(out)
         self.store.set_meta("dtcs", out)
         self.store.set_meta("mil", mil or bool(out))
         return out

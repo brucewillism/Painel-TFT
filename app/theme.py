@@ -169,4 +169,30 @@ def apply_defaults(ui: dict[str, Any] | None) -> dict[str, Any]:
     unused = str(out.get("unused_telltales") or "dim").lower()
     out["unused_telltales"] = "hide" if unused in {"hide", "hidden", "off"} else "dim"
     out["layout"] = normalize_layout(out.get("layout"))
+    widgets = out.get("cluster_widgets")
+    allowed = {"fuel", "coolant", "volt", "trip", "kml", "avgkml", "throttle", "load", "intake", "map"}
+    if not isinstance(widgets, list):
+        widgets = ["fuel", "coolant", "volt", "kml"]
+    clean = [str(w) for w in widgets if str(w) in allowed][:4]
+    while len(clean) < 4:
+        for fallback in ("fuel", "coolant", "volt", "kml"):
+            if fallback not in clean:
+                clean.append(fallback)
+            if len(clean) >= 4:
+                break
+    out["cluster_widgets"] = clean[:4]
+    fx = str(out.get("cluster_fx") or "auto").lower()
+    out["cluster_fx"] = fx if fx in {"auto", "on", "off"} else "auto"
+    model = str(out.get("car_model") or "lancer").lower()
+    if model not in {"lancer", "hatch", "suv", "pickup", "coupe", "wagon"}:
+        model = "lancer"
+    out["car_model"] = model
+    if "cluster_car" not in out:
+        out["cluster_car"] = True
+    else:
+        out["cluster_car"] = bool(out["cluster_car"])
+    view = str(out.get("cluster_view") or "info").lower()
+    if view not in {"info", "car", "graphs", "diag", "trip", "themes"}:
+        view = "info"
+    out["cluster_view"] = view
     return out

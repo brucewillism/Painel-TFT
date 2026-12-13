@@ -384,7 +384,10 @@
   async function playIntro() {
     var q = params();
     if (q.get("nointro") === "1") return;
-    if (document.documentElement.classList.contains("layout-cluster")) return;
+    if (document.documentElement.classList.contains("layout-cluster")) {
+      if (q.get("nointro") !== "1" && window.LancerDrive) await LancerDrive.boot();
+      return;
+    }
     var intro = $("intro");
     intro.hidden = false;
     introPlaying = true;
@@ -546,6 +549,7 @@
       applyAccent();
       applyNightMode(new Date());
       applyLayout();
+      if (window.LancerDrive && settings.ui && settings.ui.cluster_view) LancerDrive.show(settings.ui.cluster_view);
     }
     var hudCtx = {
       units: settings.units,
@@ -557,6 +561,11 @@
     };
     if (window.LancerHUD) LancerHUD.update(snap, hudCtx);
     if (window.LancerCluster) LancerCluster.update(snap, hudCtx);
+    if (window.LancerDrive) LancerDrive.update(snap, {
+      ui: settings.ui || {},
+      skin: document.documentElement.getAttribute("data-skin") || "hud",
+      units: settings.units
+    });
     if (window.LancerCar) LancerCar.update(snap);
     renderVehicle(meta.vehicle);
     if (snap.signals && snap.signals.fuel_range_km && $("range-km")) {
@@ -892,10 +901,15 @@
         ev.preventDefault();
         cycleSkin(ev.shiftKey ? -1 : 1);
       }
+      if ((ev.key === "v" || ev.key === "V") && window.LancerDrive) {
+        ev.preventDefault();
+        LancerDrive.cycle(ev.shiftKey ? -1 : 1);
+      }
     });
 
     var status = await loadStatus();
     applyLayout();
+    if (window.LancerDrive) LancerDrive.show((settings.ui && settings.ui.cluster_view) || "info");
     if (status.vehicle) renderVehicle(status.vehicle);
     window._vehicleInfo = status.vehicle || {};
     initHud();

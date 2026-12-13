@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ajustes — Painel TFT</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: #07080c; color: #f4fbff;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      padding: 16px 16px 40px;
+    }
+    h1 { font-size: 22px; letter-spacing: 0.12em; margin: 0 0 4px; }
+    p.lead { color: #9ab; margin: 0 0 16px; font-size: 14px; }
+    section {
+      background: #10141c; border: 1px solid #243040; border-radius: 12px;
+      padding: 12px; margin: 0 0 12px;
+    }
+    h2 { font-size: 13px; letter-spacing: 0.14em; color: #00d8ff; margin: 0 0 10px; }
+    label { display: block; font-size: 13px; color: #c5d5df; margin: 8px 0; }
+    select, input[type="password"], input[type="color"] {
+      width: 100%; margin-top: 4px; background: #07080c; color: inherit;
+      border: 1px solid #345; border-radius: 8px; padding: 10px; font: inherit;
+    }
+    input[type="color"] { height: 44px; padding: 4px; }
+    button {
+      width: 100%; margin-top: 8px; padding: 12px; border-radius: 10px;
+      border: 0; font-weight: 700; font-size: 15px;
+    }
+    button.primary { background: #00d8ff; color: #041018; }
+    button.danger { background: #3a1218; color: #ffb4bc; }
+    .themes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .themes button { margin: 0; background: #0c1016; color: #f4fbff; border: 1px solid #345; }
+    .themes button.on { border-color: #00d8ff; }
+    .swatch { display: block; height: 28px; border-radius: 6px; margin-bottom: 6px; }
+    .dtc { border-top: 1px solid #243040; padding: 8px 0; font-size: 14px; }
+    .dtc b { color: #00d8ff; margin-right: 8px; }
+    .msg { font-size: 13px; color: #9c9; min-height: 1.2em; }
+  </style>
+</head>
+<body>
+  <h1>PAINEL TFT</h1>
+  <p class="lead">Ajustes do cluster pelo celular. O painel no carro não tem toque.</p>
+  <section>
+    <h2>PIN</h2>
+    <label>PIN da rede <input id="pin" type="password" inputmode="numeric" value="2016"></label>
+    <button class="primary" id="btn-pin" type="button">Entrar</button>
+    <div class="msg" id="pin-msg"></div>
+  </section>
+  <section>
+    <h2>TEMA</h2>
+    <div class="themes" id="themes"></div>
+  </section>
+  <section>
+    <h2>CARRO</h2>
+    <label>Modelo
+      <select id="car-model">
+        <option value="lancer">Lancer sedã 2008–2017</option>
+        <option value="hatch">Hatch</option>
+        <option value="suv">SUV</option>
+        <option value="pickup">Picape</option>
+        <option value="coupe">Cupê</option>
+        <option value="wagon">Perua</option>
+      </select>
+    </label>
+    <label>Cor <input id="car-color" type="color" value="#b1121a"></label>
+    <label>Desenho do carro
+      <select id="cluster-car">
+        <option value="1">Ligado</option>
+        <option value="0">Parado (mais leve no Pi 4)</option>
+      </select>
+    </label>
+  </section>
+  <section>
+    <h2>CARTÕES</h2>
+    <label>1 <select id="w0"></select></label>
+    <label>2 <select id="w1"></select></label>
+    <label>3 <select id="w2"></select></label>
+    <label>4 <select id="w3"></select></label>
+  </section>
+  <section>
+    <h2>VISTA E FUNDO</h2>
+    <label>Vista do centro
+      <select id="view">
+        <option value="info">Info e mapa</option>
+        <option value="car">Carro</option>
+        <option value="graphs">Gráficos</option>
+        <option value="diag">Falhas</option>
+        <option value="trip">Viagem km/l</option>
+        <option value="themes">Temas</option>
+      </select>
+    </label>
+    <label>Fundo animado
+      <select id="fx">
+        <option value="auto">Automático (desliga no tema Noite)</option>
+        <option value="on">Ligado</option>
+        <option value="off">Desligado</option>
+      </select>
+    </label>
+    <button class="primary" id="btn-save" type="button">Salvar no painel</button>
+    <div class="msg" id="save-msg"></div>
+  </section>
+  <section>
+    <h2>FALHAS</h2>
+    <div id="dtcs"></div>
+    <button class="danger" id="btn-clear" type="button">Apagar códigos</button>
+  </section>
+  <script>
+    var WIDGETS = [
+      ["fuel", "Combustível"], ["coolant", "Temperatura"], ["volt", "Tensão"],
+      ["trip", "Viagem"], ["kml", "km/L agora"], ["avgkml", "Média km/L"],
+      ["throttle", "Acelerador"], ["load", "Carga"], ["intake", "Admissão"], ["map", "MAP"]
+    ];
+    var THEMES = [
+      ["hud", "HUD", "#00d8ff", "#00060a"],
+      ["classic", "Clássico", "#ff9a2e", "#100c08"],
+      ["moderno", "Moderno", "#d7dde6", "#07080b"],
+      ["gamer", "Gamer", "#ff2bd6", "#07010f"],
+      ["esportivo", "Esportivo", "#e10600", "#070707"],
+      ["retro", "Retrô", "#ff71ce", "#14081c"],
+      ["noite", "Noite", "#ffb25a", "#050403"]
+    ];
+    var token = "";
+    function headers() {
+      var h = { "Content-Type": "application/json" };
+      if (token) h.Authorization = "Bearer " + token;
+      return h;
+    }
+    function fillSelect(id) {
+      var el = document.getElementById(id);
+      el.innerHTML = WIDGETS.map(function (w) {
+        return '<option value="' + w[0] + '">' + w[1] + "</option>";
+      }).join("");
+    }
+    ["w0", "w1", "w2", "w3"].forEach(fillSelect);
+    var themeBox = document.getElementById("themes");
+    themeBox.innerHTML = THEMES.map(function (t) {
+      return '<button type="button" data-theme="' + t[0] + '"><i class="swatch" style="background:' + t[3] + ';border-bottom:3px solid ' + t[2] + '"></i>' + t[1] + "</button>";
+    }).join("");
+    function markTheme(id) {
+      Array.prototype.forEach.call(themeBox.querySelectorAll("button"), function (b) {
+        b.classList.toggle("on", b.getAttribute("data-theme") === id);
+      });
+    }
+    themeBox.addEventListener("click", function (ev) {
+      var b = ev.target.closest("button");
+      if (!b) return;
+      save({ ui: { theme: b.getAttribute("data-theme") } });
+    });
+    async function save(body) {
+      var res = await fetch("/api/settings", { method: "PUT", headers: headers(), body: JSON.stringify(body) });
+      var msg = document.getElementById("save-msg");
+      if (!res.ok) { msg.textContent = "Não salvou. Confira o PIN."; return null; }
+      msg.textContent = "Salvo.";
+      var data = await res.json();
+      apply(data);
+      return data;
+    }
+    function apply(data) {
+      var ui = (data && data.ui) || {};
+      if (ui.theme) markTheme(ui.theme);
+      if (ui.car_model) document.getElementById("car-model").value = ui.car_model;
+      if (ui.car_color) document.getElementById("car-color").value = ui.car_color;
+      document.getElementById("cluster-car").value = ui.cluster_car === false ? "0" : "1";
+      document.getElementById("fx").value = ui.cluster_fx || "auto";
+      document.getElementById("view").value = ui.cluster_view || "info";
+      var w = ui.cluster_widgets || ["fuel", "coolant", "volt", "kml"];
+      ["w0", "w1", "w2", "w3"].forEach(function (id, i) {
+        if (w[i]) document.getElementById(id).value = w[i];
+      });
+    }
+    async function loadDtcs() {
+      var res = await fetch("/api/dtcs");
+      var data = await res.json();
+      var box = document.getElementById("dtcs");
+      var list = data.dtcs || [];
+      if (!list.length) { box.innerHTML = '<div class="dtc">Nenhum código.</div>'; return; }
+      box.innerHTML = list.map(function (d) {
+        var st = d.status === "pending" ? "pendente" : "gravado";
+        return '<div class="dtc"><b>' + d.code + "</b> " + st + "<br>" + (d.description || "") + "</div>";
+      }).join("");
+    }
+    document.getElementById("btn-pin").addEventListener("click", async function () {
+      var res = await fetch("/api/companion/auth", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin: document.getElementById("pin").value })
+      });
+      var msg = document.getElementById("pin-msg");
+      if (!res.ok) { msg.textContent = "PIN incorreto."; return; }
+      var data = await res.json();
+      token = data.token || "";
+      msg.textContent = "Conectado.";
+    });
+    document.getElementById("btn-save").addEventListener("click", function () {
+      save({
+        ui: {
+          car_model: document.getElementById("car-model").value,
+          car_color: document.getElementById("car-color").value,
+          cluster_car: document.getElementById("cluster-car").value === "1",
+          cluster_fx: document.getElementById("fx").value,
+          cluster_view: document.getElementById("view").value,
+          cluster_widgets: ["w0", "w1", "w2", "w3"].map(function (id) { return document.getElementById(id).value; })
+        }
+      });
+    });
+    document.getElementById("btn-clear").addEventListener("click", async function () {
+      if (!confirm("Apagar os códigos de falha da ECU?")) return;
+      var res = await fetch("/api/dtcs/clear", {
+        method: "POST", headers: headers(), body: JSON.stringify({ confirm: true })
+      });
+      document.getElementById("save-msg").textContent = res.ok ? "Códigos apagados." : "Não apagou. Confira o PIN.";
+      loadDtcs();
+    });
+    fetch("/api/settings").then(function (r) { return r.json(); }).then(apply);
+    loadDtcs();
+  </script>
+</body>
+</html>

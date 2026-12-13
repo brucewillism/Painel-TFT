@@ -128,6 +128,14 @@ class SimulatorVehicleSource(VehicleSource):
         self.store.set_meta("vehicle_connected", True)
         self.store.set_meta("gps_connected", True)
         self.store.set_meta("source", self.name)
+        from ..dtc_pt import explain
+        self._dtcs = [
+            {"code": "P0420", "status": "stored", "description": explain("P0420")},
+            {"code": "P0301", "status": "pending", "description": explain("P0301")},
+        ]
+        self._mil = True
+        self.store.set_meta("dtcs", list(self._dtcs))
+        self.store.set_meta("mil", True)
         return True
 
     def disconnect(self) -> None:
@@ -434,6 +442,9 @@ class SimulatorVehicleSource(VehicleSource):
         self.store.update("engine_load", round(max(0.0, min(100.0, load)), 1), "%", "simulator", "Carga do motor")
         self.store.update("coolant_temp", round(coolant, 1), "°C", "simulator", "Temperatura do motor")
         self.store.update("battery_voltage", round(voltage, 2), "V", "simulator", "Tensão da bateria")
+        self.store.update("intake_temp", round(intake, 1), "°C", "simulator", "Temp. admissão")
+        self.store.update("maf", round(maf, 2), "g/s", "simulator", "MAF")
+        self.store.update("map", round(map_kpa, 1), "kPa", "simulator", "MAP")
         decelerating = target_speed < self._speed - 2.0
         accelerating = target_speed > self._speed + 2.0
         if demo:
@@ -503,8 +514,9 @@ class SimulatorVehicleSource(VehicleSource):
             return getattr(self, "_voltage", 13.8)
 
     def read_dtcs(self) -> list[dict[str, Any]]:
+        from ..dtc_pt import enrich
         with self._lock:
-            return list(self._dtcs)
+            return enrich(self._dtcs)
 
     def clear_dtcs(self) -> bool:
         with self._lock:

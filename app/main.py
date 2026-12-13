@@ -230,6 +230,13 @@ def index() -> HTMLResponse:
     return HTMLResponse(html)
 
 
+@app.get("/ajustes", response_class=HTMLResponse)
+@app.get("/ajustes/", response_class=HTMLResponse)
+def ajustes_page() -> HTMLResponse:
+    html = (TEMPLATES / "ajustes.html").read_text(encoding="utf-8")
+    return HTMLResponse(html)
+
+
 @app.get("/app", response_class=HTMLResponse)
 @app.get("/app/", response_class=HTMLResponse)
 def companion_page() -> HTMLResponse:
@@ -396,6 +403,46 @@ def put_settings(body: SettingsPatch, request: Request) -> dict:
 
 class ThemeBody(BaseModel):
     theme: str = "hud"
+
+
+class ClusterViewBody(BaseModel):
+    view: str = "info"
+
+
+_CLUSTER_VIEWS = ("info", "car", "graphs", "diag", "trip", "themes")
+
+
+def _apply_view(name: str) -> str:
+    view = str(name or "info").lower()
+    if view not in _CLUSTER_VIEWS:
+        view = "info"
+    state.settings.setdefault("ui", {})["cluster_view"] = view
+    state.settings["ui"] = apply_ui_defaults(state.settings["ui"])
+    state.cfg.setdefault("ui", {})["cluster_view"] = state.settings["ui"]["cluster_view"]
+    _publish_settings()
+    return state.settings["ui"]["cluster_view"]
+
+
+@app.post("/api/cluster/view")
+def post_cluster_view(body: ClusterViewBody, request: Request) -> dict:
+    _deny_valet("ajustes")
+    if not _allow_write(request):
+        raise HTTPException(401, "Pareie o app com o PIN para alterar os ajustes.")
+    view = _apply_view(body.view)
+    return {"view": view, "views": list(_CLUSTER_VIEWS)}
+
+
+@app.post("/api/cluster/view/cycle")
+def post_cluster_view_cycle(request: Request, step: int = 1) -> dict:
+    _deny_valet("ajustes")
+    if not _allow_write(request):
+        raise HTTPException(401, "Pareie o app com o PIN para alterar os ajustes.")
+    cur = ((state.settings or {}).get("ui") or {}).get("cluster_view") or "info"
+    if cur not in _CLUSTER_VIEWS:
+        cur = "info"
+    idx = _CLUSTER_VIEWS.index(cur)
+    view = _apply_view(_CLUSTER_VIEWS[(idx + int(step)) % len(_CLUSTER_VIEWS)])
+    return {"view": view, "views": list(_CLUSTER_VIEWS)}
 
 
 def _apply_theme(name: str) -> str:

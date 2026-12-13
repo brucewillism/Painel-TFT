@@ -40,8 +40,15 @@
 </head>
 <body class="theme-hud" data-theme="hud" data-accent="arc">
   <div id="cluster" aria-label="Cluster 1920 por 720">
+    <div class="cluster-fx" id="cluster-fx" aria-hidden="true"></div>
+    <div class="cluster-boot" id="cluster-boot" hidden>
+      <div class="boot-kicker">MITSUBISHI</div>
+      <div class="boot-logo">PAINEL TFT</div>
+      <canvas id="boot-car" width="520" height="140"></canvas>
+      <div class="boot-sub">LANCER HL · 2016</div>
+    </div>
     <header class="cluster-bar">
-      <div class="cluster-title">PAINEL TFT <em>2016</em> <span class="cluster-skin" id="cluster-skin">HUD</span></div>
+      <div class="cluster-title">PAINEL TFT <em>2016</em> <span class="cluster-skin" id="cluster-skin">HUD</span> <span class="cluster-skin" id="cluster-view-label">INFO</span></div>
       <div class="cluster-pills">
         <span id="cluster-obd" data-ok="0">OBD</span>
         <span id="cluster-gps" data-ok="0">GPS</span>
@@ -70,41 +77,72 @@
           <div class="telltale warn" id="ct-door_open"><svg viewBox="0 0 24 16"><path d="M6 2h8v12H6z"/><path d="M14 4l5 1v9h-5"/><circle cx="16.5" cy="9" r="0.6" fill="currentColor"/></svg><span class="tt-label">Porta</span></div>
           <div class="telltale warn" id="ct-seatbelt"><svg viewBox="0 0 24 16"><circle cx="12" cy="4" r="2"/><path d="M5 14l7-6 7 6M9 14h6"/></svg><span class="tt-label">Cinto</span></div>
         </div>
-        <div class="cluster-gear-wrap">
-          <div class="cg-kicker" id="cluster-trans">CVT</div>
-          <div id="cluster-gear">P</div>
-          <div id="cluster-gear-strip"></div>
-        </div>
-        <div class="cluster-stats">
-          <div class="stat" id="stat-fuel">
-            <span class="k">Combustível</span>
-            <b id="cluster-fuel">—</b>
-            <span class="sub" id="cluster-range"></span>
-            <div class="stat-track"><i id="cluster-fuel-fill"></i></div>
+        <div class="cluster-stage" id="cluster-stage">
+          <div class="cview on" data-view="info" id="view-info">
+            <div class="cluster-gear-wrap">
+              <div class="cg-kicker" id="cluster-trans">CVT</div>
+              <div id="cluster-gear">P</div>
+              <div id="cluster-gear-strip"></div>
+            </div>
+            <div class="cluster-stats" id="cluster-stats">
+              <div class="stat" id="stat-fuel">
+                <span class="k">Combustível</span>
+                <b id="cluster-fuel">—</b>
+                <span class="sub" id="cluster-range"></span>
+                <div class="stat-track"><i id="cluster-fuel-fill"></i></div>
+              </div>
+              <div class="stat" id="stat-coolant">
+                <span class="k">Temperatura</span>
+                <b id="cluster-coolant">—</b>
+                <span class="sub">motor</span>
+              </div>
+              <div class="stat" id="stat-volt">
+                <span class="k">Tensão</span>
+                <b id="cluster-volt">—</b>
+                <span class="sub">bateria</span>
+              </div>
+              <div class="stat" id="stat-trip">
+                <span class="k">Viagem</span>
+                <b id="cluster-trip">—</b>
+                <span class="sub" id="cluster-trip-time"></span>
+              </div>
+            </div>
+            <div class="cluster-alert" id="cluster-alert"></div>
+            <div class="cluster-map">
+              <div id="cluster-map"></div>
+              <div class="cluster-gps">
+                <span id="cluster-gps-speed">GPS —</span>
+                <span id="cluster-heading">RUMO —</span>
+                <span id="cluster-sats">SAT —</span>
+              </div>
+            </div>
           </div>
-          <div class="stat" id="stat-coolant">
-            <span class="k">Temperatura</span>
-            <b id="cluster-coolant">—</b>
-            <span class="sub">motor</span>
+          <div class="cview" data-view="car" id="view-car">
+            <canvas id="cluster-car"></canvas>
+            <div class="car-caption" id="cluster-car-name">LANCER</div>
           </div>
-          <div class="stat" id="stat-volt">
-            <span class="k">Tensão</span>
-            <b id="cluster-volt">—</b>
-            <span class="sub">bateria</span>
+          <div class="cview" data-view="graphs" id="view-graphs">
+            <canvas id="cluster-graphs"></canvas>
           </div>
-          <div class="stat" id="stat-trip">
-            <span class="k">Viagem</span>
-            <b id="cluster-trip">—</b>
-            <span class="sub" id="cluster-trip-time"></span>
+          <div class="cview" data-view="diag" id="view-diag">
+            <div class="diag-head">FALHAS <span id="diag-count">0</span></div>
+            <ul class="diag-list" id="diag-list"></ul>
           </div>
-        </div>
-        <div class="cluster-alert" id="cluster-alert"></div>
-        <div class="cluster-map">
-          <div id="cluster-map"></div>
-          <div class="cluster-gps">
-            <span id="cluster-gps-speed">GPS —</span>
-            <span id="cluster-heading">RUMO —</span>
-            <span id="cluster-sats">SAT —</span>
+          <div class="cview" data-view="trip" id="view-trip">
+            <div class="trip-kicker">CONSUMO</div>
+            <div class="trip-big" id="trip-kml">—</div>
+            <div class="trip-unit">km/l agora</div>
+            <div class="trip-grid">
+              <div><span>Média</span><b id="trip-avg-kml">—</b></div>
+              <div><span>Distância</span><b id="trip-km">—</b></div>
+              <div><span>Tempo</span><b id="trip-time">—</b></div>
+              <div><span>Vel. média</span><b id="trip-avg-spd">—</b></div>
+              <div><span>Combustível</span><b id="trip-fuel-used">—</b></div>
+              <div><span>Fonte</span><b id="trip-method">—</b></div>
+            </div>
+          </div>
+          <div class="cview" data-view="themes" id="view-themes">
+            <div class="theme-grid" id="theme-grid"></div>
           </div>
         </div>
       </section>
@@ -777,6 +815,7 @@
   <script src="/static/js/setup.js"></script>
   <script src="/static/js/extras.js"></script>
   <script src="/static/js/cluster.js"></script>
+  <script src="/static/js/cluster-drive.js"></script>
   <script src="/static/js/app.js"></script>
 </body>
 </html>

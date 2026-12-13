@@ -85,13 +85,28 @@
     }
   }
 
+  var sweepUntil = 0;
+
+  function startSweep(ms) {
+    sweepUntil = Date.now() + (ms || 1700);
+    speed.display = 0;
+    rpm.display = 0;
+  }
+
   function tick() {
     raf = global.requestAnimationFrame(tick);
     if (!active) return;
-    speed.display += (speed.target - speed.display) * 0.22;
-    rpm.display += (rpm.target - rpm.display) * 0.22;
-    if (Math.abs(speed.display - speed.target) < 0.05) speed.display = speed.target;
-    if (Math.abs(rpm.display - rpm.target) < 0.5) rpm.display = rpm.target;
+    if (Date.now() < sweepUntil) {
+      var left = (sweepUntil - Date.now()) / 1700;
+      var tri = left > 0.5 ? (1 - left) * 2 : left * 2;
+      speed.display = tri * speed.max;
+      rpm.display = tri * rpm.max;
+    } else {
+      speed.display += (speed.target - speed.display) * 0.22;
+      rpm.display += (rpm.target - rpm.display) * 0.22;
+      if (Math.abs(speed.display - speed.target) < 0.05) speed.display = speed.target;
+      if (Math.abs(rpm.display - rpm.target) < 0.5) rpm.display = rpm.target;
+    }
     var redF = redline / rpm.max;
     draw($("cluster-speed-canvas"), speed.display / speed.max, {
       ticks: 6,
@@ -300,10 +315,16 @@
 
   function clock(text) { setText("cluster-clock", text); }
 
+  function invalidateMap() {
+    if (map) setTimeout(function () { map.invalidateSize(); }, 40);
+  }
+
   global.LancerCluster = {
     update: update,
     setActive: setActive,
     mount: mount,
-    clock: clock
+    clock: clock,
+    startSweep: startSweep,
+    invalidateMap: invalidateMap
   };
 })(window);

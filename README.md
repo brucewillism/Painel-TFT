@@ -205,6 +205,23 @@ Para criar um tema:
 
 O ciclo da tecla T e do endpoint segue `THEME_ORDER`. As fontes do Pi são as que já vêm no painel (Orbitron, Rajdhani) mais serifa e mono do sistema, para funcionar sem internet.
 
+### Vistas do cluster (sem toque)
+
+A tecla **V** (Shift+V volta) troca o centro e deixa os dois medidores no lugar. A ordem é info e mapa, carro, gráficos, falhas, viagem e galeria de temas. `POST /api/cluster/view/cycle` faz o mesmo.
+
+- **Carro** — silhueta 2.5D do Lancer sedã 2008–2017 (e hatch, SUV, picape, cupê, perua). A cor é `ui.car_color`. `cluster_car: false` deixa o desenho parado para o Pi 4 não perder os ponteiros. O WebGL do HUD de 7" continua separado.
+- **Gráficos** — RPM, velocidade, temperatura e acelerador em linhas que rolam com o WebSocket.
+- **Falhas** — códigos gravados e pendentes, com texto em português numa tabela local (`app/dtc_pt.py`). Apagar usa o Mode 04 e pede confirmação. O simulador já sobe com P0420 e P0301, e a luz de injeção acende.
+- **Viagem** — km/l agora e na média, distância, tempo, velocidade média e litros. O cálculo usa o MAF; se a ECU não responder o PID, entra a estimativa por MAP e temperatura do ar.
+- **Temas** — miniaturas dos sete visuais. A tecla T continua trocando o tema ativo.
+- **Fundo** — `ui.cluster_fx: auto` liga uma névoa leve e desliga no tema Noite. `on` ou `off` forçam.
+
+Os quatro cartões do centro (`ui.cluster_widgets`) escolhem combustível, temperatura, tensão, km/l, média, acelerador, carga, admissão ou MAP.
+
+No celular, na mesma rede do Pi, abra `http://<ip-do-pi>:8080/ajustes`. O PIN padrão da rede é o de `companion.pin` (2016 até você trocar). Dali dá para escolher tema, carro, cartões, vista, fundo e apagar falhas.
+
+A abertura (logo PAINEL TFT, silhueta e ponteiros indo ao máximo e voltando) roda no cluster. `?nointro=1` pula, que é o que os testes usam.
+
 ### Kiosk no Raspberry Pi
 
 No Pi OS (Bookworm ou Trixie), com desktop gráfico:
