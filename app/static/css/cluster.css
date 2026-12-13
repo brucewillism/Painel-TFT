@@ -452,7 +452,20 @@ html.layout-cluster #cluster > .cluster-body { position: relative; z-index: 1; }
   flex-direction: column;
   gap: 8px;
 }
-#view-car canvas, #view-graphs canvas {
+#cluster-car-stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+}
+#cluster-car-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#cluster-car[hidden] { display: none !important; }
+#view-graphs canvas {
   flex: 1 1 auto;
   width: 100%;
   min-height: 0;

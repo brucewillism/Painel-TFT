@@ -209,7 +209,7 @@ O ciclo da tecla T e do endpoint segue `THEME_ORDER`. As fontes do Pi são as qu
 
 A tecla **V** (Shift+V volta) troca o centro e deixa os dois medidores no lugar. A ordem é info e mapa, carro, gráficos, falhas, viagem e galeria de temas. `POST /api/cluster/view/cycle` faz o mesmo.
 
-- **Carro** — silhueta 2.5D do Lancer sedã 2008–2017 (e hatch, SUV, picape, cupê, perua). A cor é `ui.car_color`. `cluster_car: false` deixa o desenho parado para o Pi 4 não perder os ponteiros. O WebGL do HUD de 7" continua separado.
+- **Carro** — visor glTF/GLB com PBR, reflexo de ambiente, sombra suave e a cor de `ui.car_color`. O arquivo do Lancer **não vem no repositório** (não há um GLB realista com licença que dê para baixar daqui). Até você colocar o seu, o cluster mostra o sedã CC0 da Innerscene. `cluster_car: false` ou um FPS baixo no Pi 4 congela o último quadro para os ponteiros não engasgarem. Veja abaixo como instalar o Lancer.
 - **Gráficos** — RPM, velocidade, temperatura e acelerador em linhas que rolam com o WebSocket.
 - **Falhas** — códigos gravados e pendentes, com texto em português numa tabela local (`app/dtc_pt.py`). Apagar usa o Mode 04 e pede confirmação. O simulador já sobe com P0420 e P0301, e a luz de injeção acende.
 - **Viagem** — km/l agora e na média, distância, tempo, velocidade média e litros. O cálculo usa o MAF; se a ECU não responder o PID, entra a estimativa por MAP e temperatura do ar.
@@ -220,7 +220,24 @@ Os quatro cartões do centro (`ui.cluster_widgets`) escolhem combustível, tempe
 
 No celular, na mesma rede do Pi, abra `http://<ip-do-pi>:8080/ajustes`. O PIN padrão da rede é o de `companion.pin` (2016 até você trocar). Dali dá para escolher tema, carro, cartões, vista, fundo e apagar falhas.
 
-A abertura (logo PAINEL TFT, silhueta e ponteiros indo ao máximo e voltando) roda no cluster. `?nointro=1` pula, que é o que os testes usam.
+A abertura (logo PAINEL TFT, silhueta do sedã e ponteiros indo ao máximo e voltando) roda no cluster. `?nointro=1` pula, que é o que os testes usam.
+
+### Instalar um GLB realista do Lancer
+
+O painel **não inclui** um Mitsubishi Lancer. Os modelos gratuitos de Lancer X / Evo X que existem pedem login para baixar, e vários não permitem redistribuição. O que já vem no projeto é o sedã genérico CC0 da Innerscene (`app/static/models/innerscene/sedan.glb`): malha real, faróis, vidros e rodas com raios, mas **não é um Lancer**.
+
+Para colocar o seu Lancer (2008–2017 / Lancer X):
+
+1. Baixe um GLB com licença que você possa usar. Opções públicas (confira a licença na página antes de baixar):
+   - [2015 Lancer Evolution X FE no Sketchfab](https://sketchfab.com/3d-models/2015-mitsubishi-lancer-evolution-x-fe-cz4a-ed1fc3fd0b0d4808a47be3eef21e38e2) — CC BY (pede conta para baixar).
+   - [Lancer Evo X 2016 no Sketchfab](https://sketchfab.com/3d-models/mitsubishi-lancer-evo-x-2016-371594eb84734a629cbe8706398c0b54) — CC BY.
+   - [mitsubishi lancer x no BlendSwap](https://blendswap.com/blend/10851) — CC0, arquivo Blender (é preciso exportar para GLB).
+   Evite licenças NC (não comercial), como alguns Evo X do Sketchfab.
+2. No Blender ou no exportador do Sketchfab, gere um **.glb com texturas embutidas, sem Draco e sem meshopt**, de preferência abaixo de 20 MB. O visor não traz o decodificador Draco.
+3. No celular, abra `http://<ip-do-pi>:8080/ajustes`, entre com o PIN, escolha o arquivo em **Enviar GLB do Lancer**, depois **Salvar no painel** com o modelo **GLB enviado**. O arquivo fica em `app/static/models/uploads/car.glb` (essa pasta não entra no git).
+4. Ou copie o arquivo para esse caminho por SSH e em `config.yaml` use `car_model: custom`.
+
+A pintura nomeada como body, paint, coachwork ou similar acompanha `ui.car_color`. Vidro, pneu, cromado, farol e lanterna ficam com o material do arquivo. A luz muda com o tema (ciano no HUD, quente no Clássico, magenta no Gamer, âmbar baixo na Noite). O desenho gira devagar a no máximo 30 fps. Se a média cair de 14 fps, o quadro para e a legenda ganha “estático”.
 
 ### Kiosk no Raspberry Pi
 

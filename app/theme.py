@@ -184,7 +184,7 @@ def apply_defaults(ui: dict[str, Any] | None) -> dict[str, Any]:
     fx = str(out.get("cluster_fx") or "auto").lower()
     out["cluster_fx"] = fx if fx in {"auto", "on", "off"} else "auto"
     model = str(out.get("car_model") or "lancer").lower()
-    if model not in {"lancer", "hatch", "suv", "pickup", "coupe", "wagon"}:
+    if model not in {"lancer", "sedan", "custom", "hatch", "suv", "pickup", "coupe", "wagon"}:
         model = "lancer"
     out["car_model"] = model
     if "cluster_car" not in out:

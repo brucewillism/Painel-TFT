@@ -1,5 +1,10 @@
 # Histórico
 
+## 0.7.1
+
+- A vista Carro passa a ser um visor glTF/GLB com PBR, reflexo de ambiente, sombra suave, cor de pintura e luz conforme o tema. Teto de 30 fps; se o quadro cair, o último frame fica parado.
+- Não há um GLB de Lancer no repositório. O modelo incluso é o sedã CC0 da Innerscene. Um .glb seu entra por `/ajustes` (até 20 MB, sem Draco) em `app/static/models/uploads/car.glb`.
+
 ## 0.7.0
 
 - Vistas do cluster (tecla **V**): info/mapa, carro, gráficos ao vivo, falhas, computador de viagem e galeria de temas. Os medidores laterais ficam no lugar.

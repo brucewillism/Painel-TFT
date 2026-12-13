@@ -38,7 +38,10 @@ do próprio Painel TFT está em LICENSE (MIT).
 - Arquivo no projeto: `app/static/models/innerscene/sedan.glb`
 - Uso: carroceria `sedan` genérica no HUD 3D (outros perfis). O perfil do Lancer 2016 usa a ilustração 2D acima. O modelo vem em
   metros, com carroceria, vidros, faróis, lanternas e rodas separados; o
-  HUD troca os materiais por wireframe técnico.
+  HUD troca os materiais por wireframe técnico. Na vista Carro do cluster
+  (v0.7.1) o mesmo arquivo é desenhado com PBR, reflexo e a cor de pintura.
+  Não é um Mitsubishi Lancer. Um GLB enviado pelo dono fica fora do git,
+  em `app/static/models/uploads/car.glb`.
 
 A atribuição não é exigida pela CC0, mas é apreciada.
 
