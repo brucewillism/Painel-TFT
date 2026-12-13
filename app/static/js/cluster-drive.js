@@ -382,12 +382,19 @@
       if (view === "diag") paintDiag(snap);
       if (view === "trip") paintTrip(snap);
     }
+    var creditEl = $("cluster-model-credit");
+    if (creditEl) creditEl.textContent = ui.car_credit || "";
     if (view === "car" && global.LancerCar3D && LancerCar3D.supported()) {
       LancerCar3D.show({
-        model: (ui.car_model === "custom") ? "custom" : "lancer",
+        model: ui.car_model || "lancer",
+        url: ui.car_url || "",
         color: ui.car_color || "#b1121a",
         skin: ctx.skin || document.documentElement.getAttribute("data-skin") || "hud",
-        animate: ui.cluster_car !== false
+        animate: ui.cluster_car !== false,
+        yaw: ui.car_yaw != null ? ui.car_yaw : 0.55,
+        scale: ui.car_scale != null ? ui.car_scale : 1,
+        paint: ui.car_paint !== false,
+        credit: ui.car_credit || ""
       }).catch(function () {
         drawCar(ui.car_model || "lancer", ui.car_color || "#b1121a", val(snap, "speed") || 0, ui.cluster_car !== false);
       });

@@ -480,6 +480,11 @@ html.layout-cluster #cluster > .cluster-body { position: relative; z-index: 1; }
   font-size: 14px;
   padding-bottom: 6px;
 }
+.car-caption.long {
+  letter-spacing: 0.04em;
+  font-size: 12px;
+  line-height: 1.3;
+}
 .diag-head, .trip-kicker, .trip-unit {
   font-family: var(--c-font);
   letter-spacing: 0.16em;

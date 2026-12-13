@@ -22,13 +22,17 @@
   var frozen = false;
   var last = 0;
   var samples = [];
-  var yaw = 0.55;
+  var spin = 0;
   var framed = false;
+  var framedScale = null;
   var loadedUrl = "";
+  var pendingUrl = "";
+  var generation = 0;
   var appliedSkin = "";
   var appliedColor = "";
+  var appliedPaint = true;
   var loading = null;
-  var opts = { color: "#b1121a", skin: "hud", animate: true, model: "lancer" };
+  var opts = { color: "#b1121a", skin: "hud", animate: true, model: "lancer", yaw: 0.55, scale: 1, paint: true, credit: "", url: "" };
 
   function supported() {
     return !!(global.THREE && THREE.WebGLRenderer && THREE.MeshStandardMaterial);
@@ -75,8 +79,8 @@
 
   function isPaint(nodeName, matName) {
     var n = ((nodeName || "") + " " + (matName || "")).toLowerCase();
-    if (/glass|tire|tyre|wheel|rim|spoke|hub|brake|lamp|light|grille|wiper|underbody|registration|chrome|rubber|steel|handle|seam/.test(n)) return false;
-    return /paint|coach|cab|roof|mirror shell|exterior|body|blue/.test(n);
+    if (/glass|tire|tyre|wheel|rim|spoke|hub|brake|lamp|light|grille|wiper|underbody|registration|chrome|rubber|steel|handle|seam|interior|leather|carpet|plastic/.test(n)) return false;
+    return /paint|coach|cab|roof|mirror shell|exterior|body|blue|carpaint|lataria|carroceria/.test(n);
   }
 
   function makeMaterial(def) {
@@ -122,6 +126,7 @@
     var bin = buffer.slice(binOff + 8, binOff + 8 + binLen);
     var materials = (json.materials || []).map(makeMaterial);
     var group = new THREE.Group();
+    var texJobs = [];
     paintMeshes = [];
 
     function addMesh(node, parent) {
@@ -151,10 +156,16 @@
           mesh.castShadow = mat.name !== "glass";
           mesh.receiveShadow = true;
           var matName = (json.materials && json.materials[prim.material] && json.materials[prim.material].name) || mat.name;
+          mesh.userData.matKey = matName || ("mat-" + prim.material);
+          mesh.userData.area = surfaceArea(geo);
+          mesh.userData.baseColor = mat.color.clone();
           if (isPaint(node.name, matName)) {
             mesh.userData.paint = true;
             paintMeshes.push(mesh);
           }
+          var srcMat = (json.materials || [])[prim.material] || {};
+          var pbrTex = (srcMat.pbrMetallicRoughness || {}).baseColorTexture;
+          if (pbrTex && pbrTex.index != null) texJobs.push({ mat: mat, index: pbrTex.index });
           g.add(mesh);
         });
       }
@@ -165,19 +176,104 @@
     var sceneIndex = (json.scenes && json.scenes[json.scene || 0]) || { nodes: [] };
     (sceneIndex.nodes || []).forEach(function (ni) { addMesh(json.nodes[ni], group); });
     if (!group.children.length) json.nodes.forEach(function (n) { addMesh(n, group); });
+    if (!paintMeshes.length) {
+      var areas = {};
+      group.traverse(function (o) {
+        if (!o.isMesh) return;
+        var key = o.userData.matKey || "";
+        areas[key] = (areas[key] || 0) + (o.userData.area || 0);
+      });
+      var best = "", bestArea = 0;
+      Object.keys(areas).forEach(function (key) {
+        if (areas[key] > bestArea) { bestArea = areas[key]; best = key; }
+      });
+      if (best) {
+        group.traverse(function (o) {
+          if (o.isMesh && o.userData.matKey === best) {
+            o.userData.paint = true;
+            paintMeshes.push(o);
+          }
+        });
+      }
+    }
+    attachTextures(json, bin, texJobs);
+    var meshes = 0;
+    group.traverse(function (o) { if (o.isMesh) meshes += 1; });
+    if (!meshes) throw new Error("sem malha");
     return group;
   }
 
+  function surfaceArea(geo) {
+    var pos = geo.getAttribute("position");
+    if (!pos) return 0;
+    var idx = geo.getIndex();
+    var count = idx ? idx.count : pos.count;
+    var tris = Math.floor(count / 3);
+    var step = Math.max(1, Math.floor(tris / 6000));
+    var area = 0;
+    function at(i) {
+      var vi = idx ? idx.getX(i) : i;
+      return [pos.getX(vi), pos.getY(vi), pos.getZ(vi)];
+    }
+    for (var i = 0; i + 2 < count; i += 3 * step) {
+      var a = at(i), b = at(i + 1), c = at(i + 2);
+      var ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+      var vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+      var cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx;
+      area += Math.sqrt(cx * cx + cy * cy + cz * cz) * step;
+    }
+    return area * 0.5;
+  }
+
+  function attachTextures(json, bin, jobs) {
+    if (!jobs.length) return;
+    var images = json.images || [];
+    var textures = json.textures || [];
+    jobs.forEach(function (job) {
+      var tex = textures[job.index];
+      if (!tex) return;
+      var image = images[tex.source];
+      if (!image || image.bufferView == null) return;
+      var view = json.bufferViews[image.bufferView];
+      if (!view) return;
+      var start = view.byteOffset || 0;
+      var bytes = bin.slice(start, start + (view.byteLength || 0));
+      var blob = new Blob([bytes], { type: image.mimeType || "image/png" });
+      var url = URL.createObjectURL(blob);
+      var el = new Image();
+      el.onload = function () {
+        var map = new THREE.Texture(el);
+        map.needsUpdate = true;
+        if (THREE.SRGBColorSpace) map.colorSpace = THREE.SRGBColorSpace;
+        job.mat.map = map;
+        job.mat.needsUpdate = true;
+        URL.revokeObjectURL(url);
+      };
+      el.src = url;
+    });
+  }
+
   function fitModel(obj) {
+    obj.updateMatrixWorld(true);
     var box = new THREE.Box3().setFromObject(obj);
     var size = box.getSize(new THREE.Vector3());
+    if (size.y > size.x * 1.15 && size.y > size.z * 1.15) {
+      var lay = new THREE.Group();
+      lay.rotation.x = -Math.PI / 2;
+      lay.add(obj);
+      obj = lay;
+      obj.updateMatrixWorld(true);
+      box = new THREE.Box3().setFromObject(obj);
+      size = box.getSize(new THREE.Vector3());
+    }
     var center = box.getCenter(new THREE.Vector3());
     var holder = new THREE.Group();
     obj.position.set(-center.x, -box.min.y, -center.z);
     holder.add(obj);
     var longest = Math.max(size.x, size.z, 0.001);
-    holder.scale.setScalar(3.6 / longest);
-    holder.rotation.y = yaw;
+    var fit = 3.6 / longest;
+    holder.scale.setScalar(fit);
+    holder.userData.fitScale = fit;
     return holder;
   }
 
@@ -220,6 +316,11 @@
     var col = hexColor(hex);
     paintMeshes.forEach(function (mesh) {
       var prev = mesh.material;
+      if (!prev) return;
+      if (opts.paint === false) {
+        if (mesh.userData.baseColor) prev.color.copy(mesh.userData.baseColor);
+        return;
+      }
       if (THREE.MeshPhysicalMaterial && !(prev instanceof THREE.MeshPhysicalMaterial)) {
         mesh.material = new THREE.MeshPhysicalMaterial({
           color: col,
@@ -227,7 +328,8 @@
           roughness: 0.38,
           clearcoat: 0.45,
           clearcoatRoughness: 0.22,
-          envMapIntensity: 0.28
+          envMapIntensity: 0.28,
+          map: prev.map || null
         });
         if (prev && prev.dispose) prev.dispose();
         return;
@@ -314,7 +416,12 @@
   function paint() {
     if (!renderer || !root) return;
     resize();
-    root.rotation.y = yaw;
+    var base = Number(opts.yaw);
+    if (!isFinite(base)) base = 0.55;
+    root.rotation.y = base + spin;
+    var sc = Number(opts.scale);
+    if (!isFinite(sc) || sc <= 0) sc = 1;
+    if (root.userData.fitScale) root.scale.setScalar(root.userData.fitScale * sc);
     if (!framed && stage && stage.clientWidth > 20 && stage.clientHeight > 20) {
       frameCamera();
       framed = true;
@@ -343,7 +450,7 @@
         return;
       }
     }
-    if (opts.animate) yaw += 0.012;
+    if (opts.animate) spin += 0.012;
     paint();
     raf = global.requestAnimationFrame(loop);
   }
@@ -351,14 +458,17 @@
   function setCaption() {
     var cap = document.getElementById("cluster-car-name");
     if (!cap) return;
-    cap.textContent = opts.model === "custom" ? "GLB ENVIADO" : "SEDÃ CC0 · INSTALE O LANCER";
+    var text = opts.credit || (opts.model === "custom" ? "GLB ENVIADO" : "SEDÃ CC0 · INSTALE O LANCER");
+    cap.textContent = text;
+    cap.classList.toggle("long", text.length > 42);
   }
 
-  function load(url) {
+  function load(url, gen) {
     return fetch(url).then(function (r) {
       if (!r.ok) throw new Error("modelo " + r.status);
       return r.arrayBuffer();
     }).then(function (buf) {
+      if (gen != null && gen !== generation) return;
       if (root) {
         scene.remove(root);
         root.traverse(function (o) {
@@ -370,34 +480,50 @@
       root = fitModel(parsed);
       scene.add(root);
       loadedUrl = url;
+      spin = 0;
       framed = false;
       applyColor(opts.color);
+      appliedColor = opts.color;
+      appliedPaint = opts.paint !== false;
       applyTheme(opts.skin);
       paint();
     });
   }
 
-  function resolveUrl(model) {
+  function resolveUrl(model, explicit) {
+    if (explicit) return explicit;
     if (model === "custom") return CUSTOM;
+    if (model && String(model).indexOf("sf:") === 0) return "/static/models/uploads/" + String(model).slice(3) + ".glb";
     return FALLBACK;
   }
 
   function show(next) {
-    opts = Object.assign({}, opts, next || {});
+    opts = Object.assign({ yaw: 0.55, scale: 1, paint: true, credit: "", url: "" }, opts, next || {});
     stage = document.getElementById("cluster-car-stage");
     if (!stage || !supported()) return Promise.reject(new Error("sem webgl"));
     var flat = document.getElementById("cluster-car");
     if (flat) flat.hidden = true;
     ensure(stage);
     setCaption();
+    var sc = Number(opts.scale);
+    if (!isFinite(sc) || sc <= 0) sc = 1;
+    if (sc !== framedScale) { framed = false; framedScale = sc; }
     running = true;
     if (!raf) raf = global.requestAnimationFrame(loop);
-    var url = resolveUrl(opts.model);
-    var job = (url === loadedUrl) ? Promise.resolve() : (loading || (loading = load(url).finally(function () { loading = null; })));
+    var url = resolveUrl(opts.model, opts.url);
+    if (url !== loadedUrl && pendingUrl !== url) {
+      pendingUrl = url;
+      var gen = ++generation;
+      loading = load(url, gen).finally(function () {
+        if (pendingUrl === url) loading = null;
+      });
+    }
+    var job = loading || Promise.resolve();
     return job.then(function () {
-      if (opts.color !== appliedColor) {
+      if (opts.color !== appliedColor || opts.paint !== appliedPaint) {
         applyColor(opts.color);
         appliedColor = opts.color;
+        appliedPaint = opts.paint !== false;
       }
       if (opts.skin !== appliedSkin) {
         applyTheme(opts.skin);
@@ -405,10 +531,13 @@
       }
       paint();
     }).catch(function () {
-      if (opts.model === "custom") {
+      if (opts.model && opts.model !== "lancer") {
         opts.model = "lancer";
+        opts.url = "";
+        opts.credit = "";
         setCaption();
-        return load(FALLBACK);
+        pendingUrl = FALLBACK;
+        return load(FALLBACK, ++generation);
       }
       throw new Error("glb");
     });
@@ -422,7 +551,7 @@
     }
   }
 
-  function setYaw(v) { yaw = v; framed = false; paint(); }
+  function setYaw(v) { opts.yaw = v; framed = false; paint(); }
 
   global.LancerCar3D = {
     supported: supported,

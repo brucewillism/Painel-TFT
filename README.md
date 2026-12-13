@@ -237,7 +237,28 @@ Para colocar o seu Lancer (2008–2017 / Lancer X):
 3. No celular, abra `http://<ip-do-pi>:8080/ajustes`, entre com o PIN, escolha o arquivo em **Enviar GLB do Lancer**, depois **Salvar no painel** com o modelo **GLB enviado**. O arquivo fica em `app/static/models/uploads/car.glb` (essa pasta não entra no git).
 4. Ou copie o arquivo para esse caminho por SSH e em `config.yaml` use `car_model: custom`.
 
-A pintura nomeada como body, paint, coachwork ou similar acompanha `ui.car_color`. Vidro, pneu, cromado, farol e lanterna ficam com o material do arquivo. A luz muda com o tema (ciano no HUD, quente no Clássico, magenta no Gamer, âmbar baixo na Noite). O desenho gira devagar a no máximo 30 fps. Se a média cair de 14 fps, o quadro para e a legenda ganha “estático”.
+A pintura nomeada como body, paint, coachwork, carpaint ou lataria acompanha `ui.car_color`. Se nenhum material tiver esses nomes, a cor vai para o material de maior área. Dá para desligar isso na biblioteca. Vidro, pneu, cromado, farol e lanterna ficam com o material do arquivo. A luz muda com o tema (ciano no HUD, quente no Clássico, magenta no Gamer, âmbar baixo na Noite). O desenho gira devagar a no máximo 30 fps. Se a média cair de 14 fps, o quadro para e a legenda ganha “estático”.
+
+### Carro 3D do Sketchfab
+
+Na página `/ajustes` dá para procurar e baixar um modelo sem sair do celular. A busca usa a API pública (`GET /v3/search?type=models&downloadable=true`) e não precisa de token. O download precisa de uma conta.
+
+1. No Sketchfab, abra [settings/password](https://sketchfab.com/settings/password) e copie o **API token**.
+2. Em `/ajustes`, cole o token e toque em **Guardar token**. Ele fica só em `data/sketchfab_token`, com permissão 600. A página passa a dizer “Conectado” e nunca mostra o token de novo. **Desconectar** apaga o arquivo.
+3. Busque, por exemplo, `Mitsubishi Lancer 2016`. Dá para filtrar a licença. Licenças **NC** (não comercial) ficam em laranja: o painel é um projeto pessoal no carro, mas não publique esses arquivos.
+4. **Baixar** grava `app/static/models/uploads/<uid>.glb` e um JSON com nome, autor, licença, URL e data. Essa pasta não entra no git. A barra mostra o progresso. **Usar no painel** troca o carro ativo na hora, pelo WebSocket, sem reiniciar o serviço.
+5. Cada modelo tem rotação Y, escala e a opção de pintar a lataria. O crédito exigido pela licença (nome, autor, licença) aparece numa linha no centro do cluster e na galeria de temas.
+
+O visor encaixa o carro no quadro (caixa em volta, rodas no chão, e deita o modelo se ele vier em pé). Se o arquivo passar de 20 MB, as texturas descem para no máximo 2048 px. A opção **Leve para o Pi** usa 1024 px. Muitas faces geram um aviso: no Pi 4 o quadro pode parar sozinho abaixo de 14 fps.
+
+Se o token pessoal responder 401 no download, o Sketchfab não deixou esse token baixar. Aí registre um app em [sketchfab.com/developers](https://sketchfab.com/developers):
+
+- Sem segredo: ponha o client id em `companion.sketchfab_client_id` (ou `PAINEL_SKETCHFAB_CLIENT_ID`). Em `/ajustes`, **Entrar com OAuth** usa o fluxo implícito. A redirect URI do app tem de ser `http://<ip-do-pi>:8080/ajustes`.
+- Com segredo: exporte `PAINEL_SKETCHFAB_CLIENT_SECRET` (não grave o segredo no `config.yaml` nem no git). O fluxo passa a ser authorization code, e a redirect URI é `http://<ip-do-pi>:8080/api/sketchfab/oauth/callback`.
+
+O GLB do Sketchfab às vezes vem com Draco ou meshopt. Se o Pi tiver Node.js, o painel tenta `npx @gltf-transform/cli copy` para descompactar. Sem Node, o modelo entra na biblioteca com um aviso e pode não aparecer no cluster. Prefira exportar sem Draco.
+
+Sem rede, a busca mostra o erro e para por aí. Os GLB que já estão em `uploads/` continuam no cluster.
 
 ### Kiosk no Raspberry Pi
 

@@ -184,9 +184,24 @@ def apply_defaults(ui: dict[str, Any] | None) -> dict[str, Any]:
     fx = str(out.get("cluster_fx") or "auto").lower()
     out["cluster_fx"] = fx if fx in {"auto", "on", "off"} else "auto"
     model = str(out.get("car_model") or "lancer").lower()
-    if model not in {"lancer", "sedan", "custom", "hatch", "suv", "pickup", "coupe", "wagon"}:
+    builtin = {"lancer", "sedan", "custom", "hatch", "suv", "pickup", "coupe", "wagon"}
+    if model not in builtin and not (model.startswith("sf:") and len(model) == 35 and all(c in "0123456789abcdef" for c in model[3:])):
         model = "lancer"
     out["car_model"] = model
+    try:
+        yaw = float(out.get("car_yaw", 0.55))
+    except (TypeError, ValueError):
+        yaw = 0.55
+    out["car_yaw"] = max(-3.15, min(3.15, yaw))
+    try:
+        scale = float(out.get("car_scale", 1))
+    except (TypeError, ValueError):
+        scale = 1.0
+    out["car_scale"] = max(0.3, min(2.5, scale))
+    if "car_paint" not in out:
+        out["car_paint"] = True
+    else:
+        out["car_paint"] = bool(out["car_paint"])
     if "cluster_car" not in out:
         out["cluster_car"] = True
     else:
