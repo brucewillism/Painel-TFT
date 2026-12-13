@@ -72,7 +72,7 @@ ui:
   cluster_widgets: [fuel, coolant, volt, kml]
   cluster_fx: auto          # auto (desliga no tema Noite) | on | off
   cluster_car: true         # false deixa o desenho do carro parado (Pi 4)
-  car_model: lancer         # lancer = sedã CC0 incluso; custom = uploads/car.glb
+  car_model: lancer         # lancer = sedã CC0; custom = car.glb; sf:<uid> = Sketchfab
   accent: arc              # arc | red | matrix | amber | violet | white | custom
   accent_hex: "#00D8FF"    # Reator arc (ciano). Seletor no app / PWA.
   performance_mode: false  # desliga glow/pulsos e reduz o 3D para aliviar o Pi 4
@@ -203,6 +203,9 @@ companion:
   enabled: true
   pin: "2016"                # troque. Só quem souber o PIN altera tema/ajustes pela rede.
   # O kiosk local (127.0.0.1) continua salvando sem PIN.
+  # OAuth do Sketchfab, se o token pessoal não baixar. Vazio = só o token colado em /ajustes.
+  # O segredo do app NÃO fica aqui: use a variável PAINEL_SKETCHFAB_CLIENT_SECRET.
+  sketchfab_client_id: ""
 
 range:
   enabled: true

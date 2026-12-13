@@ -47,6 +47,7 @@ def _env_overrides() -> dict:
         "PAINEL_PHOTO_KEY": ("car_photo.api_key", str),
         "LANCER_PHOTO_KEY": ("car_photo.api_key", str),
         "PAINEL_COMPANION_PIN": ("companion.pin", str),
+        "PAINEL_SKETCHFAB_CLIENT_ID": ("companion.sketchfab_client_id", str),
     }
     out: dict = {}
     for env, (path, caster) in mapping.items():

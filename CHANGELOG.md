@@ -1,5 +1,11 @@
 # Histórico
 
+## 0.8.0
+
+- Em `/ajustes`, busca de modelos 3D no Sketchfab (miniatura, autor, licença, faces) com paginação. Licenças NC aparecem em destaque. Sem internet a busca avisa e os modelos já baixados continuam.
+- O token pessoal fica só em `data/sketchfab_token` (modo 600). A página mostra “conectado” e não devolve o token. Se o token não baixar, o README descreve o OAuth (client_id em `companion.sketchfab_client_id`).
+- O download prefere GLB; se vier zip glTF, vira GLB. Draco/meshopt tenta o gltf-transform quando há Node; senão a biblioteca avisa. Textura acima de 20 MB (ou a opção leve) desce para 2048 ou 1024. Rotação Y, escala e pintura ficam salvas por modelo. O cluster troca o carro ativo pelo WebSocket, sem reiniciar.
+
 ## 0.7.1
 
 - A vista Carro passa a ser um visor glTF/GLB com PBR, reflexo de ambiente, sombra suave, cor de pintura e luz conforme o tema. Teto de 30 fps; se o quadro cair, o último frame fica parado.

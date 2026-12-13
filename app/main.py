@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import html
 import json
 import logging
 import os
@@ -38,6 +39,7 @@ from .fm_radio import FmRadio
 from .vin import resolve_identity
 from .range import RangeService
 from .companion import CompanionAuth, is_local, token_from_request, settings_digest
+from .sketchfab import SketchfabAuthError, SketchfabError, SketchfabOffline, SketchfabService
 from .sun import sun_times
 from .sport import SportHub
 from . import sport_api
@@ -337,9 +339,24 @@ class SettingsPatch(BaseModel):
     transmission: str | None = None
 
 
+def _sketchfab() -> SketchfabService:
+    svc = getattr(state, "sketchfab", None)
+    if svc is None:
+        svc = SketchfabService(
+            token_path=ROOT / "data" / "sketchfab_token",
+            library_dir=ROOT / "app" / "static" / "models" / "uploads",
+            client_id=lambda: ((getattr(state, "cfg", None) or {}).get("companion") or {}).get("sketchfab_client_id") or "",
+        )
+        state.sketchfab = svc
+    return svc
+
+
 def _publish_settings() -> None:
     if not getattr(state, "settings", None) or not getattr(state, "store", None):
         return
+    ui = state.settings.get("ui")
+    if isinstance(ui, dict):
+        _sketchfab().annotate(ui)
     state.store.set_meta("settings", state.settings)
     state.store.set_meta("ui", state.settings.get("ui") or {})
     state.store.set_meta("settings_rev", settings_digest(state.settings))
@@ -462,6 +479,189 @@ async def cluster_car_upload(request: Request, file: UploadFile = File(...)) -> 
     _CAR_UPLOAD.parent.mkdir(parents=True, exist_ok=True)
     _CAR_UPLOAD.write_bytes(data)
     return {"ok": True, "bytes": len(data), "url": "/static/models/uploads/car.glb"}
+
+
+def _sketchfab_http(exc: Exception) -> HTTPException:
+    if isinstance(exc, SketchfabOffline):
+        return HTTPException(503, str(exc))
+    if isinstance(exc, SketchfabAuthError):
+        return HTTPException(401, str(exc))
+    if isinstance(exc, SketchfabError):
+        return HTTPException(400, str(exc))
+    return HTTPException(500, "Falha no Sketchfab.")
+
+
+class SketchfabTokenBody(BaseModel):
+    token: str = ""
+
+
+class SketchfabOAuthBody(BaseModel):
+    access_token: str = ""
+    state: str = ""
+
+
+class SketchfabDownloadBody(BaseModel):
+    uid: str
+    light: bool = False
+
+
+class SketchfabFitBody(BaseModel):
+    yaw: float | None = None
+    scale: float | None = None
+    paint: bool | None = None
+
+
+@app.get("/api/sketchfab/status")
+def sketchfab_status() -> dict:
+    return _sketchfab().status()
+
+
+@app.put("/api/sketchfab/token")
+def sketchfab_save_token(body: SketchfabTokenBody, request: Request) -> dict:
+    _deny_valet("ajustes")
+    if not _allow_write(request):
+        raise HTTPException(401, "Pareie o app com o PIN para guardar o token.")
+    try:
+        return _sketchfab().save_token(body.token)
+    except SketchfabError as exc:
+        raise _sketchfab_http(exc) from exc
+
+
+@app.delete("/api/sketchfab/token")
+def sketchfab_clear_token(request: Request) -> dict:
+    _deny_valet("ajustes")
+    if not _allow_write(request):
+        raise HTTPException(401, "Pareie o app com o PIN para desconectar.")
+    return _sketchfab().disconnect()
+
+
+@app.get("/api/sketchfab/search")
+def sketchfab_search(request: Request, q: str = "", cursor: str | None = None, license: str | None = None) -> dict:
+    _deny_valet("ajustes")
+    if not _allow_write(request):
+        raise HTTPException(401, "Pareie o app com o PIN para buscar.")
+    try:
+        return _sketchfab().search(q, cursor=cursor or None, license_slug=license or None)
+    except (SketchfabOffline, SketchfabError) as exc:
+        raise _sketchfab_http(exc) from exc
+
+
+@app.get("/api/sketchfab/oauth/start")
+def sketchfab_oauth_start(request: Request) -> dict:
+    _deny_valet("ajustes")
+    if not _allow_write(request):
+        raise HTTPException(401, "Pareie o app com o PIN para entrar no Sketchfab.")
+    origin = str(request.base_url).rstrip("/")
+    try:
+        return _sketchfab().oauth_start(origin)
+    except SketchfabError as exc:
+        raise _sketchfab_http(exc) from exc
+
+
+@app.get("/api/sketchfab/oauth/callback")
+def sketchfab_oauth_callback(request: Request, code: str = "", state: str = "") -> HTMLResponse:
+    origin = str(request.base_url).rstrip("/")
+    try:
+        _sketchfab().oauth_finish_code(code, state, origin)
+    except (SketchfabError, SketchfabAuthError) as exc:
+        text = "Não conectou: " + str(exc)
+    else:
+        text = "Sketchfab conectado. Volte para /ajustes."
+    body = "<!DOCTYPE html><html lang='pt-BR'><meta charset='utf-8'><title>Sketchfab</title><p>" + html.escape(text) + "</p><p><a href='/ajustes'>Ajustes</a></p></html>"
+    return HTMLResponse(body)
+
+
+@app.post("/api/sketchfab/oauth/finish")
+def sketchfab_oauth_finish(body: SketchfabOAuthBody, request: Request) -> dict:
+    _deny_valet("ajustes")
+    if not _allow_write(request):
+        raise HTTPException(401, "Pareie o app com o PIN para entrar no Sketchfab.")
+    try:
+        return _sketchfab().oauth_finish_implicit(body.access_token, body.state)
+    except (SketchfabError, SketchfabAuthError) as exc:
+        raise _sketchfab_http(exc) from exc
+
+
+@app.post("/api/sketchfab/download")
+def sketchfab_download(body: SketchfabDownloadBody, request: Request) -> dict:
+    _deny_valet("ajustes")
+    if not _allow_write(request):
+        raise HTTPException(401, "Pareie o app com o PIN para baixar.")
+    try:
+        return _sketchfab().start_download(body.uid, light=body.light)
+    except SketchfabError as exc:
+        raise _sketchfab_http(exc) from exc
+
+
+@app.get("/api/sketchfab/jobs/{uid}")
+def sketchfab_job(uid: str) -> dict:
+    try:
+        return _sketchfab().job(uid)
+    except SketchfabError as exc:
+        raise _sketchfab_http(exc) from exc
+
+
+@app.get("/api/sketchfab/library")
+def sketchfab_library() -> dict:
+    items = _sketchfab().library.list()
+    return {"models": items}
+
+
+@app.post("/api/sketchfab/library/{uid}/use")
+def sketchfab_use(uid: str, request: Request) -> dict:
+    _deny_valet("ajustes")
+    if not _allow_write(request):
+        raise HTTPException(401, "Pareie o app com o PIN para escolher o carro.")
+    try:
+        patch = _sketchfab().activate(uid)
+    except SketchfabError as exc:
+        raise _sketchfab_http(exc) from exc
+    state.settings.setdefault("ui", {}).update(patch)
+    state.settings["ui"] = apply_ui_defaults(state.settings["ui"])
+    state.cfg.setdefault("ui", {}).update(state.settings["ui"])
+    _publish_settings()
+    return {"ok": True, "ui": state.settings["ui"]}
+
+
+@app.put("/api/sketchfab/library/{uid}")
+def sketchfab_fit(uid: str, body: SketchfabFitBody, request: Request) -> dict:
+    _deny_valet("ajustes")
+    if not _allow_write(request):
+        raise HTTPException(401, "Pareie o app com o PIN para ajustar o carro.")
+    try:
+        meta = _sketchfab().update_fit(uid, body.yaw, body.scale, body.paint)
+    except SketchfabError as exc:
+        raise _sketchfab_http(exc) from exc
+    ui = state.settings.setdefault("ui", {})
+    if ui.get("car_model") == f"sf:{uid}":
+        if body.yaw is not None:
+            ui["car_yaw"] = meta["yaw"]
+        if body.scale is not None:
+            ui["car_scale"] = meta["scale"]
+        if body.paint is not None:
+            ui["car_paint"] = meta["paint"]
+        state.settings["ui"] = apply_ui_defaults(ui)
+        state.cfg.setdefault("ui", {}).update(state.settings["ui"])
+        _publish_settings()
+    return {"ok": True, "model": meta, "ui": state.settings.get("ui")}
+
+
+@app.delete("/api/sketchfab/library/{uid}")
+def sketchfab_delete(uid: str, request: Request) -> dict:
+    _deny_valet("ajustes")
+    if not _allow_write(request):
+        raise HTTPException(401, "Pareie o app com o PIN para apagar o modelo.")
+    try:
+        _sketchfab().delete(uid)
+    except SketchfabError as exc:
+        raise _sketchfab_http(exc) from exc
+    ui = state.settings.setdefault("ui", {})
+    if ui.get("car_model") == f"sf:{uid}":
+        ui["car_model"] = "lancer"
+        state.settings["ui"] = apply_ui_defaults(ui)
+        state.cfg.setdefault("ui", {}).update(state.settings["ui"])
+        _publish_settings()
+    return {"ok": True}
 
 
 @app.post("/api/cluster/view/cycle")

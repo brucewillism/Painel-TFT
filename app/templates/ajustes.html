@@ -20,10 +20,11 @@
     }
     h2 { font-size: 13px; letter-spacing: 0.14em; color: #00d8ff; margin: 0 0 10px; }
     label { display: block; font-size: 13px; color: #c5d5df; margin: 8px 0; }
-    select, input[type="password"], input[type="color"] {
+    select, input[type="password"], input[type="text"], input[type="search"], input[type="color"], input[type="range"] {
       width: 100%; margin-top: 4px; background: #07080c; color: inherit;
       border: 1px solid #345; border-radius: 8px; padding: 10px; font: inherit;
     }
+    input[type="range"] { padding: 0; }
     input[type="color"] { height: 44px; padding: 4px; }
     button {
       width: 100%; margin-top: 8px; padding: 12px; border-radius: 10px;
@@ -38,6 +39,16 @@
     .dtc { border-top: 1px solid #243040; padding: 8px 0; font-size: 14px; }
     .dtc b { color: #00d8ff; margin-right: 8px; }
     .msg { font-size: 13px; color: #9c9; min-height: 1.2em; }
+    .card { display: grid; grid-template-columns: 72px 1fr; gap: 8px; padding: 8px 0; border-top: 1px solid #243040; }
+    .card img { width: 72px; height: 48px; object-fit: cover; background: #07080c; border-radius: 6px; }
+    .card b { display: block; font-size: 14px; }
+    .card .meta { color: #9ab; font-size: 12px; }
+    .nc { color: #ffb020; font-weight: 800; }
+    .row { display: flex; gap: 8px; }
+    .row button { width: auto; flex: 1; }
+    button.ghost { background: #0c1016; color: #f4fbff; border: 1px solid #345; }
+    progress { width: 100%; height: 10px; }
+    .lib button { width: auto; margin-right: 6px; padding: 8px 10px; }
   </style>
 </head>
 <body>
@@ -71,6 +82,38 @@
         <option value="0">Parado (mais leve no Pi 4)</option>
       </select>
     </label>
+  </section>
+  <section>
+    <h2>SKETCHFAB</h2>
+    <p class="lead">Busca modelos para baixar. O token fica só neste Pi e não volta para o celular.</p>
+    <div class="msg" id="sf-status">Verificando…</div>
+    <label>Token da API <input id="sf-token" type="password" autocomplete="off" placeholder="sketchfab.com/settings/password"></label>
+    <div class="row">
+      <button class="primary" id="sf-save" type="button">Guardar token</button>
+      <button class="ghost" id="sf-off" type="button">Desconectar</button>
+    </div>
+    <button class="ghost" id="sf-oauth" type="button">Entrar com OAuth</button>
+    <label>Busca <input id="sf-q" type="search" value="Mitsubishi Lancer 2016"></label>
+    <label>Licença
+      <select id="sf-license">
+        <option value="">Todas</option>
+        <option value="cc0">CC0</option>
+        <option value="by">CC BY</option>
+        <option value="by-sa">CC BY-SA</option>
+        <option value="by-nc">CC BY-NC</option>
+        <option value="by-nc-sa">CC BY-NC-SA</option>
+        <option value="by-nc-nd">CC BY-NC-ND</option>
+        <option value="nc">Qualquer NC</option>
+      </select>
+    </label>
+    <label><input id="sf-light" type="checkbox" checked> Leve para o Pi (texturas até 1024)</label>
+    <button class="primary" id="sf-go" type="button">Buscar</button>
+    <div class="msg" id="sf-msg"></div>
+    <div id="sf-results"></div>
+    <button class="ghost" id="sf-more" type="button" hidden>Mais</button>
+    <progress id="sf-bar" value="0" max="100" hidden></progress>
+    <h2 style="margin-top:14px">BIBLIOTECA</h2>
+    <div class="lib" id="sf-lib"></div>
   </section>
   <section>
     <h2>CARTÕES</h2>
@@ -121,7 +164,7 @@
       ["retro", "Retrô", "#ff71ce", "#14081c"],
       ["noite", "Noite", "#ffb25a", "#050403"]
     ];
-    var token = "";
+    var token = sessionStorage.getItem("painel-token") || "";
     function headers() {
       var h = { "Content-Type": "application/json" };
       if (token) h.Authorization = "Bearer " + token;
@@ -190,6 +233,7 @@
       if (!res.ok) { msg.textContent = "PIN incorreto."; return; }
       var data = await res.json();
       token = data.token || "";
+      sessionStorage.setItem("painel-token", token);
       msg.textContent = "Conectado.";
     });
     document.getElementById("btn-save").addEventListener("click", function () {
@@ -229,8 +273,163 @@
       document.getElementById("save-msg").textContent = res.ok ? "Códigos apagados." : "Não apagou. Confira o PIN.";
       loadDtcs();
     });
+    function esc(s) {
+      return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c];
+      });
+    }
+    var sfCursor = "";
+    var sfQuery = "";
+    function sfStatus() {
+      return fetch("/api/sketchfab/status").then(function (r) { return r.json(); }).then(function (data) {
+        document.getElementById("sf-status").textContent = data.connected ? "Conectado." : "Desconectado. Cole o token para baixar.";
+      }).catch(function () {
+        document.getElementById("sf-status").textContent = "Não deu para ler o estado.";
+      });
+    }
+    function paintResults(list, append) {
+      var box = document.getElementById("sf-results");
+      var html = (list || []).map(function (m) {
+        var lic = m.license || {};
+        var mark = lic.nc ? " <span class='nc'>NC</span>" : "";
+        var faces = m.faces ? (m.faces + " faces") : "";
+        return "<div class='card'><img alt='' src='" + esc(m.thumbnail || "") + "'><div><b>" + esc(m.name) + "</b><div class='meta'>" + esc(m.author) + " · " + esc(lic.label || "") + mark + "<br>" + esc(faces) + " · <a href='" + esc(m.url) + "' target='_blank' rel='noopener'>página</a></div><button class='ghost' type='button' data-uid='" + esc(m.uid) + "'>Baixar</button></div></div>";
+      }).join("");
+      if (append) box.insertAdjacentHTML("beforeend", html);
+      else box.innerHTML = html || "<div class='meta'>Nenhum modelo nesta página.</div>";
+    }
+    function searchSketchfab(more) {
+      var q = document.getElementById("sf-q").value.trim();
+      var msg = document.getElementById("sf-msg");
+      if (!more) { sfCursor = ""; sfQuery = q; }
+      var url = "/api/sketchfab/search?q=" + encodeURIComponent(sfQuery || q);
+      var lic = document.getElementById("sf-license").value;
+      if (lic) url += "&license=" + encodeURIComponent(lic);
+      if (more && sfCursor) url += "&cursor=" + encodeURIComponent(sfCursor);
+      msg.textContent = "Buscando…";
+      return fetch(url, { headers: headers() }).then(function (r) {
+        return r.json().then(function (data) { return { ok: r.ok, status: r.status, data: data }; });
+      }).then(function (res) {
+        if (!res.ok) {
+          msg.textContent = (res.data && res.data.detail) || (res.status === 503 ? "Sem internet. Os modelos já baixados continuam no painel." : "A busca falhou.");
+          return;
+        }
+        sfCursor = res.data.cursor || "";
+        paintResults(res.data.results, !!more);
+        document.getElementById("sf-more").hidden = !sfCursor;
+        msg.textContent = (res.data.results || []).length + " modelo(s).";
+      }).catch(function () {
+        msg.textContent = "Sem internet. Os modelos já baixados continuam no painel.";
+      });
+    }
+    function pollJob(uid) {
+      var bar = document.getElementById("sf-bar");
+      var msg = document.getElementById("sf-msg");
+      bar.hidden = false;
+      fetch("/api/sketchfab/jobs/" + uid).then(function (r) { return r.json(); }).then(function (job) {
+        bar.value = job.progress || 0;
+        msg.textContent = job.message || job.status || "";
+        if (job.warning) msg.textContent += " " + job.warning;
+        if (job.status === "done") { loadLibrary(); bar.hidden = true; return; }
+        if (job.status === "error") { bar.hidden = true; return; }
+        setTimeout(function () { pollJob(uid); }, 700);
+      }).catch(function () {
+        msg.textContent = "Perdi o progresso do download.";
+      });
+    }
+    function loadLibrary() {
+      return fetch("/api/sketchfab/library").then(function (r) { return r.json(); }).then(function (data) {
+        var box = document.getElementById("sf-lib");
+        var models = data.models || [];
+        var select = document.getElementById("car-model");
+        var current = select.value;
+        var builtin = select.querySelectorAll("option[data-sf]");
+        Array.prototype.forEach.call(builtin, function (opt) { opt.remove(); });
+        models.forEach(function (m) {
+          var opt = document.createElement("option");
+          opt.value = "sf:" + m.uid;
+          opt.textContent = m.name + " (Sketchfab)";
+          opt.setAttribute("data-sf", "1");
+          select.appendChild(opt);
+        });
+        if (current) select.value = current;
+        if (!models.length) { box.innerHTML = "<div class='meta'>Nenhum modelo baixado.</div>"; return; }
+        box.innerHTML = models.map(function (m) {
+          var nc = m.license_nc ? " <span class='nc'>NC</span>" : "";
+          return "<div class='card' data-lib='" + esc(m.uid) + "'><div></div><div><b>" + esc(m.name) + "</b><div class='meta'>" + esc(m.credit || "") + nc + (m.warning ? "<br>" + esc(m.warning) : "") + "</div><button class='primary' type='button' data-use='" + esc(m.uid) + "'>Usar no painel</button> <button class='danger' type='button' data-del='" + esc(m.uid) + "'>Apagar</button><label>Rotação Y <input type='range' min='-3.14' max='3.14' step='0.01' value='" + Number(m.yaw != null ? m.yaw : 0.55) + "' data-yaw='" + esc(m.uid) + "'></label><label>Escala <input type='range' min='0.3' max='2.5' step='0.01' value='" + Number(m.scale != null ? m.scale : 1) + "' data-scale='" + esc(m.uid) + "'></label><label><input type='checkbox' data-paint='" + esc(m.uid) + "'" + (m.paint === false ? "" : " checked") + "> Pintar a lataria com a cor do painel</label></div></div>";
+        }).join("");
+      });
+    }
+    document.getElementById("sf-save").addEventListener("click", function () {
+      fetch("/api/sketchfab/token", { method: "PUT", headers: headers(), body: JSON.stringify({ token: document.getElementById("sf-token").value }) })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (res) {
+          document.getElementById("sf-token").value = "";
+          document.getElementById("sf-msg").textContent = res.ok && res.d.connected ? "Token guardado neste Pi." : ((res.d && res.d.detail) || "Não guardou.");
+          sfStatus();
+        });
+    });
+    document.getElementById("sf-off").addEventListener("click", function () {
+      fetch("/api/sketchfab/token", { method: "DELETE", headers: headers() }).then(function () { sfStatus(); document.getElementById("sf-msg").textContent = "Desconectado."; });
+    });
+    document.getElementById("sf-oauth").addEventListener("click", function () {
+      fetch("/api/sketchfab/oauth/start", { headers: headers() }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); }).then(function (res) {
+        if (!res.ok || !res.d.url) { document.getElementById("sf-msg").textContent = (res.d && res.d.detail) || "OAuth indisponível. Defina o client_id."; return; }
+        if (res.d.flow === "implicit") sessionStorage.setItem("sf-oauth", "1");
+        location.href = res.d.url;
+      });
+    });
+    document.getElementById("sf-go").addEventListener("click", function () { searchSketchfab(false); });
+    document.getElementById("sf-more").addEventListener("click", function () { searchSketchfab(true); });
+    document.getElementById("sf-results").addEventListener("click", function (ev) {
+      var b = ev.target.closest("button[data-uid]");
+      if (!b) return;
+      var body = { uid: b.getAttribute("data-uid"), light: document.getElementById("sf-light").checked };
+      fetch("/api/sketchfab/download", { method: "POST", headers: headers(), body: JSON.stringify(body) })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (res) {
+          if (!res.ok) { document.getElementById("sf-msg").textContent = (res.d && res.d.detail) || "Não começou o download."; return; }
+          pollJob(body.uid);
+        });
+    });
+    document.getElementById("sf-lib").addEventListener("click", function (ev) {
+      var use = ev.target.getAttribute && ev.target.getAttribute("data-use");
+      var del = ev.target.getAttribute && ev.target.getAttribute("data-del");
+      if (use) {
+        fetch("/api/sketchfab/library/" + use + "/use", { method: "POST", headers: headers() }).then(function (r) {
+          document.getElementById("sf-msg").textContent = r.ok ? "Carro ativo no cluster." : "Não trocou. Confira o PIN.";
+          if (r.ok) r.json().then(function (d) { if (d.ui) apply(d); });
+        });
+      }
+      if (del && confirm("Apagar este modelo do Pi?")) {
+        fetch("/api/sketchfab/library/" + del, { method: "DELETE", headers: headers() }).then(function () { loadLibrary(); });
+      }
+    });
+    document.getElementById("sf-lib").addEventListener("change", function (ev) {
+      var el = ev.target;
+      var uid = el.getAttribute("data-yaw") || el.getAttribute("data-scale") || el.getAttribute("data-paint");
+      if (!uid) return;
+      var body = {};
+      if (el.getAttribute("data-yaw")) body.yaw = Number(el.value);
+      if (el.getAttribute("data-scale")) body.scale = Number(el.value);
+      if (el.getAttribute("data-paint")) body.paint = el.checked;
+      fetch("/api/sketchfab/library/" + uid, { method: "PUT", headers: headers(), body: JSON.stringify(body) });
+    });
+    if (location.hash.indexOf("access_token=") >= 0) {
+      var hash = new URLSearchParams(location.hash.slice(1));
+      fetch("/api/sketchfab/oauth/finish", {
+        method: "POST", headers: headers(),
+        body: JSON.stringify({ access_token: hash.get("access_token") || "", state: hash.get("state") || "" })
+      }).then(function (r) {
+        document.getElementById("sf-msg").textContent = r.ok ? "OAuth conectado." : "OAuth não concluiu.";
+        history.replaceState(null, "", location.pathname);
+        sfStatus();
+      });
+    }
     fetch("/api/settings").then(function (r) { return r.json(); }).then(apply);
     loadDtcs();
+    sfStatus();
+    loadLibrary();
   </script>
 </body>
 </html>
