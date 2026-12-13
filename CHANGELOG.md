@@ -1,5 +1,14 @@
 # Histórico
 
+## 0.7.0
+
+- Vistas do cluster (tecla **V**): info/mapa, carro, gráficos ao vivo, falhas, computador de viagem e galeria de temas. Os medidores laterais ficam no lugar.
+- Carro 2.5D no centro (Lancer sedã 2008–2017 e outras silhuetas), cor escolhida, desenho que dá para parar no Pi 4.
+- Gráficos de RPM, velocidade, temperatura e acelerador. Consumo em km/l (MAF, ou MAP/IAT se não houver MAF), média, distância, tempo e combustível da viagem.
+- Falhas OBD em português (tabela local P0xxx), gravadas e pendentes. O simulador começa com P0420 e P0301. Apagar pede confirmação.
+- Fundo animado opcional (`ui.cluster_fx`), desligado no tema Noite quando está em automático.
+- Abertura com o logo PAINEL TFT e a varredura dos ponteiros. Página `/ajustes` no celular (PIN da rede) para tema, carro, cartões, vista e falhas.
+
 ## 0.6.0
 
 - Temas visuais completos no cluster 1920×720 (medidor, tipo, moldura e fundo): HUD (padrão, wireframe ciano), Clássico (analógico, aro cromado, ponteiro laranja), Moderno, Gamer, Esportivo e Retrô. O tema Noite reduz o brilho para dirigir no escuro.

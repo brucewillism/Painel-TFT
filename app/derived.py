@@ -96,6 +96,31 @@ def instant_l100km(lph: float, speed_kmh: float) -> float | None:
     return lph / speed_kmh * 100.0
 
 
+def kml_from_l100(l100: float | None) -> float | None:
+    """km/l a partir de L/100 km. Abaixo de 0,4 L/100 o número explode e some."""
+    if l100 is None or l100 < 0.4:
+        return None
+    return 100.0 / l100
+
+
+def speed_density_maf(rpm: float | None, map_kpa: float | None, iat_c: float | None,
+                      displacement_l: float = 2.0, ve: float = 0.82) -> float | None:
+    """Estima o MAF (g/s) por velocidade-densidade quando a ECU não manda o PID 0x10.
+
+    4 tempos: vazão de ar ≈ cilindrada × RPM/120 × VE × MAP/(R×T).
+    """
+    if rpm is None or map_kpa is None or iat_c is None:
+        return None
+    if rpm < 400 or map_kpa <= 0:
+        return None
+    temp_k = float(iat_c) + 273.15
+    if temp_k < 230 or temp_k > 400:
+        return None
+    liters_s = float(displacement_l) * float(rpm) / 120.0 * ve
+    moles_s = (float(map_kpa) * liters_s) / (8.314 * temp_k)
+    return moles_s * 28.97
+
+
 def estimate_gear(rpm: float, speed_kmh: float,
                   gears: dict | None = None, final_drive: float | None = None,
                   tire_circ: float | None = None) -> int | None:
@@ -208,10 +233,17 @@ class DerivedComputer:
         speed = self.store.value("speed")
         rpm = self.store.value("rpm")
         fuel_rate = self.store.value("fuel_rate")
+        method = "obd"
+        if maf is None:
+            guessed = speed_density_maf(rpm, self.store.value("map"), self.store.value("intake_temp"))
+            if guessed is not None:
+                maf = guessed
+                method = "map"
 
         lph = None
         if fuel_rate is not None:
             lph = float(fuel_rate)
+            method = "obd"
         elif maf is not None:
             lph = instant_lph(float(maf), density, afr)
 
@@ -228,13 +260,20 @@ class DerivedComputer:
             self.store.update("instant_lph", round(lph, 2), "L/h", "derived", "Vazão instantânea")
         if l100 is not None:
             self.store.update("instant_consumption", round(l100, 1), "L/100km", "derived", "Consumo instantâneo")
+            kml = kml_from_l100(l100)
+            if kml is not None:
+                self.store.update("instant_kml", round(kml, 1), "km/l", "derived", "Consumo instantâneo km/l")
         elif lph is not None:
             self.store.update("instant_consumption", None, "L/100km", "derived", "Consumo instantâneo")
+        self.store.set_meta("fuel_method", method)
 
         elapsed_h = max((now - self._trip_started) / 3600.0, 1e-6)
         avg = (self._trip_fuel_l / self._trip_distance_km * 100.0) if self._trip_distance_km > 0.2 else None
         if avg is not None:
             self.store.update("avg_consumption", round(avg, 1), "L/100km", "derived", "Consumo médio")
+            avg_kml = kml_from_l100(avg)
+            if avg_kml is not None:
+                self.store.update("avg_kml", round(avg_kml, 1), "km/l", "derived", "Média km/l")
 
         if lph is not None and dt > 0:
             self._fuel_since_fill += lph * dt / 3600.0

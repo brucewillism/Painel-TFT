@@ -66,6 +66,18 @@ def test_default_accent_is_arc_reactor() -> None:
     assert ui["unused_telltales"] == "dim"
 
 
+def test_kml_and_dtc_table() -> None:
+    from app.derived import kml_from_l100, speed_density_maf
+    from app.dtc_pt import explain
+    assert abs(kml_from_l100(10) - 10) < 0.01
+    assert kml_from_l100(None) is None
+    maf = speed_density_maf(2000, 40, 30)
+    assert maf is not None and maf > 1
+    assert "Catalisador" in explain("P0420")
+    assert "cilindro 1" in explain("P0301")
+    assert "P0999" in explain("P0999")
+
+
 def test_visual_themes_and_cycle() -> None:
     assert normalize_theme("moderno") == "moderno"
     assert normalize_theme("GAMER") == "gamer"

@@ -255,6 +255,8 @@ class ObdVehicleSource(VehicleSource):
                     mil = bool(getattr(st.value, "MIL", False) or getattr(st.value, "mil", False))
         except Exception as exc:
             log.warning("leitura de DTCs falhou: %s", exc)
+        from ..dtc_pt import enrich
+        out = enrich(out)
         self.store.set_meta("dtcs", out)
         self.store.set_meta("mil", mil or bool(out))
         return out
