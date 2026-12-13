@@ -13,7 +13,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, Response, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -430,6 +430,38 @@ def post_cluster_view(body: ClusterViewBody, request: Request) -> dict:
         raise HTTPException(401, "Pareie o app com o PIN para alterar os ajustes.")
     view = _apply_view(body.view)
     return {"view": view, "views": list(_CLUSTER_VIEWS)}
+
+
+_CAR_UPLOAD = ROOT / "app" / "static" / "models" / "uploads" / "car.glb"
+_CAR_MAX = 20 * 1024 * 1024
+
+
+@app.get("/api/cluster/car")
+def cluster_car_info() -> dict:
+    custom = _CAR_UPLOAD.is_file()
+    return {
+        "custom": custom,
+        "bytes": _CAR_UPLOAD.stat().st_size if custom else 0,
+        "url": "/static/models/uploads/car.glb" if custom else None,
+        "fallback": "/static/models/innerscene/sedan.glb",
+        "fallback_note": "Sedã genérico CC0 (Innerscene). Não é um Mitsubishi Lancer.",
+    }
+
+
+@app.post("/api/cluster/car")
+async def cluster_car_upload(request: Request, file: UploadFile = File(...)) -> dict:
+    """Grava um GLB enviado pelo celular em static/models/uploads/car.glb."""
+    _deny_valet("ajustes")
+    if not _allow_write(request):
+        raise HTTPException(401, "Pareie o app com o PIN para enviar o modelo.")
+    data = await file.read()
+    if len(data) < 20 or data[:4] != b"glTF":
+        raise HTTPException(400, "Envie um arquivo .glb (glTF binário), sem compactação Draco.")
+    if len(data) > _CAR_MAX:
+        raise HTTPException(413, "O GLB passa de 20 MB.")
+    _CAR_UPLOAD.parent.mkdir(parents=True, exist_ok=True)
+    _CAR_UPLOAD.write_bytes(data)
+    return {"ok": True, "bytes": len(data), "url": "/static/models/uploads/car.glb"}
 
 
 @app.post("/api/cluster/view/cycle")

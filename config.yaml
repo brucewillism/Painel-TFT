@@ -72,7 +72,7 @@ ui:
   cluster_widgets: [fuel, coolant, volt, kml]
   cluster_fx: auto          # auto (desliga no tema Noite) | on | off
   cluster_car: true         # false deixa o desenho do carro parado (Pi 4)
-  car_model: lancer         # lancer | hatch | suv | pickup | coupe | wagon
+  car_model: lancer         # lancer = sedã CC0 incluso; custom = uploads/car.glb
   accent: arc              # arc | red | matrix | amber | violet | white | custom
   accent_hex: "#00D8FF"    # Reator arc (ciano). Seletor no app / PWA.
   performance_mode: false  # desliga glow/pulsos e reduz o 3D para aliviar o Pi 4

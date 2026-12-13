@@ -57,14 +57,13 @@
     <h2>CARRO</h2>
     <label>Modelo
       <select id="car-model">
-        <option value="lancer">Lancer sedã 2008–2017</option>
-        <option value="hatch">Hatch</option>
-        <option value="suv">SUV</option>
-        <option value="pickup">Picape</option>
-        <option value="coupe">Cupê</option>
-        <option value="wagon">Perua</option>
+        <option value="lancer">Sedã incluso (CC0, não é o Lancer)</option>
+        <option value="custom">GLB enviado (car.glb)</option>
       </select>
     </label>
+    <label>Enviar GLB do Lancer <input id="car-file" type="file" accept=".glb,model/gltf-binary"></label>
+    <button class="primary" id="btn-upload" type="button">Enviar modelo</button>
+    <div class="msg" id="car-msg"></div>
     <label>Cor <input id="car-color" type="color" value="#b1121a"></label>
     <label>Desenho do carro
       <select id="cluster-car">
@@ -204,6 +203,23 @@
           cluster_widgets: ["w0", "w1", "w2", "w3"].map(function (id) { return document.getElementById(id).value; })
         }
       });
+    });
+    document.getElementById("btn-upload").addEventListener("click", async function () {
+      var input = document.getElementById("car-file");
+      var msg = document.getElementById("car-msg");
+      if (!input.files || !input.files[0]) { msg.textContent = "Escolha um .glb."; return; }
+      var body = new FormData();
+      body.append("file", input.files[0], input.files[0].name);
+      var h = {};
+      if (token) h.Authorization = "Bearer " + token;
+      var res = await fetch("/api/cluster/car", { method: "POST", headers: h, body: body });
+      if (!res.ok) {
+        var err = await res.json().catch(function () { return {}; });
+        msg.textContent = err.detail || "Não enviou. Confira o PIN e o formato .glb.";
+        return;
+      }
+      document.getElementById("car-model").value = "custom";
+      msg.textContent = "Modelo gravado. Salve para o cluster usar.";
     });
     document.getElementById("btn-clear").addEventListener("click", async function () {
       if (!confirm("Apagar os códigos de falha da ECU?")) return;

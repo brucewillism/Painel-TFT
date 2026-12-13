@@ -15,4 +15,5 @@ data/telemetry/
 data/vehicle-state.json
 data/vin-cache.json
 .pytest_cache/
+app/static/models/uploads/
 *.zip

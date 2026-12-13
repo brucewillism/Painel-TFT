@@ -211,21 +211,32 @@
     var w = canvas.width, h = canvas.height;
     c.clearRect(0, 0, w, h);
     c.strokeStyle = getComputedStyle(document.body).getPropertyValue("--accent").trim() || "#00d8ff";
-    c.lineWidth = 2;
+    c.lineWidth = 2.2;
+    c.lineJoin = "round";
     c.beginPath();
-    c.moveTo(40, 100);
-    c.lineTo(70, 78);
-    c.lineTo(160, 70);
-    c.lineTo(190, 42);
-    c.lineTo(330, 40);
-    c.lineTo(390, 68);
-    c.lineTo(470, 74);
-    c.lineTo(480, 100);
+    c.moveTo(36, 108);
+    c.lineTo(58, 96);
+    c.lineTo(150, 90);
+    c.lineTo(196, 58);
+    c.lineTo(318, 52);
+    c.lineTo(368, 78);
+    c.lineTo(456, 82);
+    c.lineTo(486, 96);
+    c.lineTo(492, 108);
     c.closePath();
     c.stroke();
-    [150, 390].forEach(function (x) {
+    c.beginPath();
+    c.moveTo(168, 90);
+    c.lineTo(206, 64);
+    c.lineTo(312, 60);
+    c.lineTo(356, 86);
+    c.stroke();
+    [132, 400].forEach(function (x) {
       c.beginPath();
-      c.arc(x, 100, 16, 0, Math.PI * 2);
+      c.arc(x, 108, 18, 0, Math.PI * 2);
+      c.stroke();
+      c.beginPath();
+      c.arc(x, 108, 7, 0, Math.PI * 2);
       c.stroke();
     });
   }
@@ -371,9 +382,22 @@
       if (view === "diag") paintDiag(snap);
       if (view === "trip") paintTrip(snap);
     }
-    if (view === "car") {
+    if (view === "car" && global.LancerCar3D && LancerCar3D.supported()) {
+      LancerCar3D.show({
+        model: (ui.car_model === "custom") ? "custom" : "lancer",
+        color: ui.car_color || "#b1121a",
+        skin: ctx.skin || document.documentElement.getAttribute("data-skin") || "hud",
+        animate: ui.cluster_car !== false
+      }).catch(function () {
+        drawCar(ui.car_model || "lancer", ui.car_color || "#b1121a", val(snap, "speed") || 0, ui.cluster_car !== false);
+      });
+    } else if (view === "car") {
+      if (global.LancerCar3D) LancerCar3D.hide();
       drawCar(ui.car_model || "lancer", ui.car_color || "#b1121a", val(snap, "speed") || 0, ui.cluster_car !== false);
-    } else if (view === "graphs") {
+    } else {
+      if (global.LancerCar3D) LancerCar3D.hide();
+    }
+    if (view === "graphs") {
       drawGraphs();
     } else if (view === "themes") {
       paintThemes();
