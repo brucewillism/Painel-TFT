@@ -202,7 +202,7 @@ O tema muda o cluster inteiro: desenho do medidor, ponteiro, tipo, moldura e fun
 
 ```yaml
 ui:
-  theme: hud   # hud | classic | moderno | gamer | esportivo | retro | noite
+  theme: hud   # hud | classic | moderno | gamer | esportivo | retro | noite | premium | virtual | corrida | pista | vidro | showroom
 ```
 
 | Tema | O que muda |
@@ -214,6 +214,14 @@ ui:
 | `esportivo` | Fibra de carbono e vermelho, números brancos. |
 | `retro` | Segmentos de LCD rosa/ciano, tipo monoespaçado. |
 | `noite` | Âmbar baixo, sem brilho, para não ofuscar. |
+| `premium` | Dois mostradores com aro metálico, ponteiro quente e números em serifa. |
+| `virtual` | Cockpit digital: traços finos, laterais mais estreitas, centro largo. |
+| `corrida` | Barra de RPM horizontal, shift light, marcha grande e volta/delta. |
+| `pista` | Data-logger monocromático. Alarme de limite pisca vermelho. |
+| `vidro` | Cartões translúcidos (sem blur de tela cheia), névoa e arco fino. |
+| `showroom` | Fundo de estúdio, holofote e faixa de dado discreta. |
+
+Papel de parede (JPG, PNG ou WebP, até 8 MB) e vídeo de partida (MP4, até 20 MB) sobem em `/ajustes`. Ficam em `app/static/uploads/`, fora do git. O escurecimento da foto é `ui.wallpaper_dim` (0 a 0,85). O vídeo toca na abertura e some no toque, no fim ou em 12 s. `?nointro=1` continua pulando a abertura.
 
 Também dá para forçar com `PAINEL_THEME=gamer` (ou `LANCER_THEME`) e com `?theme=gamer`. Sem toque, a tecla **T** avança e **Shift+T** volta. O mesmo ciclo está em `POST /api/theme/cycle` e a escolha fixa em `POST /api/theme` com `{"theme":"retro"}`. Com `ui.night_mode` em auto (18h–6h ou pôr do sol), o painel tira o glow dos números e fica com `data-dim`, sem trocar o tema escolhido.
 

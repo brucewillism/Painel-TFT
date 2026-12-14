@@ -89,7 +89,10 @@ def test_visual_themes_and_cycle() -> None:
     assert chrome_for("gamer") == "hud"
     assert chrome_for("classic") == "classic"
     assert cycle_theme("hud", 1) == "classic"
-    assert cycle_theme("noite", 1) == "hud"
+    assert cycle_theme("noite", 1) == "premium"
+    assert cycle_theme("showroom", 1) == "hud"
+    assert normalize_theme("premium") == "premium"
+    assert normalize_theme("glass") == "vidro"
     assert cycle_theme("gamer", -1) == "moderno"
     assert apply_defaults({"theme": "retro"})["theme"] == "retro"
     assert len(THEME_ORDER) >= 6

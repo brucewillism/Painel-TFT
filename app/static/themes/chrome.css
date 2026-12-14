@@ -29,6 +29,12 @@ html[data-skin="retro"] body.theme-hud {
   --muted: #e7b6ff;
   --accent: #ff71ce;
 }
+html[data-skin="premium"] body.theme-hud { --bg: #100e0c; --bg-2: #1a1612; --text: #f6f1e8; --muted: #b7a48a; --accent: #d7c4a3; }
+html[data-skin="virtual"] body.theme-hud { --bg: #05070c; --bg-2: #0b1018; --text: #eef6ff; --muted: #8aa0b8; --accent: #9fd0ff; }
+html[data-skin="corrida"] body.theme-hud { --bg: #140800; --bg-2: #1c0c00; --text: #fff8e8; --muted: #e0b56a; --accent: #ffd23f; }
+html[data-skin="pista"] body.theme-hud { --bg: #050505; --bg-2: #0c0c0c; --text: #f4f4f4; --muted: #8a8a8a; --accent: #d0d0d0; }
+html[data-skin="vidro"] body.theme-hud { --bg: #070b12; --bg-2: #101820; --text: #f4fbff; --muted: #9ec4d4; --accent: #7ee0ff; }
+html[data-skin="showroom"] body.theme-hud { --bg: #050505; --bg-2: #141414; --text: #ffffff; --muted: #8d8d8d; --accent: #f2f2f2; }
 html[data-skin="noite"] body.theme-hud {
   --bg: #050403;
   --bg-2: #0a0806;

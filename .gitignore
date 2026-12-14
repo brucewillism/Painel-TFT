@@ -17,4 +17,5 @@ data/vin-cache.json
 data/sketchfab_token
 .pytest_cache/
 app/static/models/uploads/
+app/static/uploads/
 *.zip

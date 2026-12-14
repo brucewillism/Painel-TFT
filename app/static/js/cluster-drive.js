@@ -39,7 +39,13 @@
     gamer: ["#07010f", "#ff2bd6", "GAMER"],
     esportivo: ["#070707", "#e10600", "ESPORTIVO"],
     retro: ["#14081c", "#ff71ce", "RETRÔ"],
-    noite: ["#050403", "#ffb25a", "NOITE"]
+    noite: ["#050403", "#ffb25a", "NOITE"],
+    premium: ["#100e0c", "#d7c4a3", "PREMIUM"],
+    virtual: ["#05070c", "#9fd0ff", "VIRTUAL"],
+    corrida: ["#140800", "#ffd23f", "CORRIDA"],
+    pista: ["#050505", "#d0d0d0", "PISTA"],
+    vidro: ["#070b12", "#7ee0ff", "VIDRO"],
+    showroom: ["#050505", "#f2f2f2", "SHOWROOM"]
   };
   var GRAPHS = [
     ["rpm", "RPM", 8000, "#ffb000"],
@@ -367,13 +373,27 @@
     return new Promise(function (resolve) {
       var el = $("cluster-boot");
       if (!el) { resolve(); return; }
+      var vid = $("boot-video");
+      function finish() {
+        if (vid) { try { vid.pause(); } catch (e) {} vid.hidden = true; }
+        el.hidden = true;
+        el.onclick = null;
+        resolve();
+      }
+      if (vid && vid.getAttribute("data-ready") === "1") {
+        el.hidden = false;
+        vid.hidden = false;
+        vid.play().catch(function () {});
+        vid.onended = finish;
+        el.onclick = finish;
+        setTimeout(finish, 12000);
+        if (global.LancerCluster) LancerCluster.startSweep(1700);
+        return;
+      }
       el.hidden = false;
       drawBootCar();
       if (global.LancerCluster) LancerCluster.startSweep(1700);
-      setTimeout(function () {
-        el.hidden = true;
-        resolve();
-      }, 1900);
+      setTimeout(finish, 1900);
     });
   }
 
@@ -413,6 +433,19 @@
     }
     if (view === "media" && snap) {
       if (val(snap, "reverse_lamp") || val(snap, "airbag")) show("info");
+    }
+    var lap = $("lap-time");
+    if (lap && snap) {
+      var secs = val(snap, "trip_time_s");
+      if (secs == null) lap.textContent = "VOLTA —";
+      else {
+        secs = Math.max(0, Math.floor(secs));
+        var mm = String(Math.floor(secs / 60)).padStart(2, "0");
+        var ss = String(secs % 60).padStart(2, "0");
+        lap.textContent = "VOLTA " + mm + ":" + ss;
+      }
+      var delta = $("lap-delta");
+      if (delta) delta.textContent = "Δ —";
     }
     if (view === "graphs") {
       drawGraphs();

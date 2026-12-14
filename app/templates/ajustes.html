@@ -192,6 +192,17 @@
     <div class="msg" id="io-update-msg"></div>
   </section>
   <section>
+    <h2>FUNDO E PARTIDA</h2>
+    <label>Papel de parede <input id="wall-file" type="file" accept="image/jpeg,image/png,image/webp"></label>
+    <button class="primary" id="wall-up" type="button">Enviar foto</button>
+    <label>Escurecer <input id="wall-dim" type="range" min="0" max="0.85" step="0.05" value="0.55"></label>
+    <button class="ghost" id="wall-off" type="button">Tirar foto</button>
+    <label>Vídeo de partida (MP4) <input id="boot-file" type="file" accept="video/mp4"></label>
+    <button class="primary" id="boot-up" type="button">Enviar vídeo</button>
+    <button class="ghost" id="boot-off" type="button">Tirar vídeo</button>
+    <div class="msg" id="decor-msg"></div>
+  </section>
+  <section>
     <h2>FALHAS</h2>
     <div id="dtcs"></div>
     <button class="danger" id="btn-clear" type="button">Apagar códigos</button>
@@ -210,7 +221,13 @@
       ["gamer", "Gamer", "#ff2bd6", "#07010f"],
       ["esportivo", "Esportivo", "#e10600", "#070707"],
       ["retro", "Retrô", "#ff71ce", "#14081c"],
-      ["noite", "Noite", "#ffb25a", "#050403"]
+      ["noite", "Noite", "#ffb25a", "#050403"],
+      ["premium", "Premium", "#d7c4a3", "#100e0c"],
+      ["virtual", "Virtual", "#9fd0ff", "#05070c"],
+      ["corrida", "Corrida", "#ffd23f", "#140800"],
+      ["pista", "Pista", "#d0d0d0", "#050505"],
+      ["vidro", "Vidro", "#7ee0ff", "#070b12"],
+      ["showroom", "Showroom", "#f2f2f2", "#050505"]
     ];
     var token = sessionStorage.getItem("painel-token") || "";
     function headers() {
@@ -533,7 +550,43 @@
           document.getElementById("io-update-msg").textContent = res.ok ? "Atualizado." : ((res.d && (res.d.detail || res.d.error)) || "Não atualizou.");
         });
     });
-    fetch("/api/settings").then(function (r) { return r.json(); }).then(apply);
+    function decorMsg(text) { document.getElementById("decor-msg").textContent = text; }
+    function sendFile(url, input, okText) {
+      if (!input.files || !input.files[0]) { decorMsg("Escolha um arquivo."); return; }
+      var body = new FormData();
+      body.append("file", input.files[0], input.files[0].name);
+      var h = {};
+      if (token) h.Authorization = "Bearer " + token;
+      fetch(url, { method: "POST", headers: h, body: body }).then(function (r) {
+        return r.json().then(function (d) { return { ok: r.ok, d: d }; });
+      }).then(function (res) {
+        decorMsg(res.ok ? okText : ((res.d && res.d.detail) || "Não enviou."));
+      });
+    }
+    document.getElementById("wall-up").addEventListener("click", function () {
+      sendFile("/api/cluster/wallpaper", document.getElementById("wall-file"), "Foto no cluster.");
+    });
+    document.getElementById("boot-up").addEventListener("click", function () {
+      sendFile("/api/cluster/boot-video", document.getElementById("boot-file"), "Vídeo na abertura.");
+    });
+    document.getElementById("wall-dim").addEventListener("change", function (ev) {
+      save({ ui: { wallpaper_dim: Number(ev.target.value) } });
+    });
+    document.getElementById("wall-off").addEventListener("click", function () {
+      fetch("/api/cluster/wallpaper", { method: "DELETE", headers: headers() }).then(function (r) {
+        decorMsg(r.ok ? "Foto removida." : "Não removeu.");
+      });
+    });
+    document.getElementById("boot-off").addEventListener("click", function () {
+      fetch("/api/cluster/boot-video", { method: "DELETE", headers: headers() }).then(function (r) {
+        decorMsg(r.ok ? "Vídeo removido." : "Não removeu.");
+      });
+    });
+    fetch("/api/settings").then(function (r) { return r.json(); }).then(function (data) {
+      apply(data);
+      var dim = data && data.ui && data.ui.wallpaper_dim;
+      if (dim != null) document.getElementById("wall-dim").value = dim;
+    });
     loadDtcs();
     sfStatus();
     loadLibrary();

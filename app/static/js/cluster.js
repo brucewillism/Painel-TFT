@@ -114,14 +114,33 @@
       kind: "speed",
       label: function (t) { return String(Math.round(t * speed.max)); }
     });
-    draw($("cluster-rpm-canvas"), rpm.display / rpm.max, {
+    var rpmFrac = rpm.display / rpm.max;
+    draw($("cluster-rpm-canvas"), rpmFrac, {
       ticks: 8,
       kind: "rpm",
       yellow: 0.7,
       red: redF,
       label: function (t) { return String(Math.round(t * 8)); }
     });
+    paintShift(rpmFrac, redF);
     paintNumbers();
+  }
+
+  function paintShift(frac, red) {
+    var bar = $("shift-lights");
+    if (!bar) return;
+    var skin = document.documentElement.getAttribute("data-skin") || "";
+    var show = skin === "corrida" || skin === "pista";
+    bar.hidden = !show;
+    if (!show) return;
+    if (!bar.childElementCount) {
+      for (var i = 0; i < 12; i++) bar.appendChild(document.createElement("i"));
+    }
+    var n = Math.round(Math.max(0, Math.min(1, frac)) * 12);
+    Array.prototype.forEach.call(bar.children, function (el, i) {
+      el.className = i < n ? (i >= 9 ? "hot" : "on") : "";
+    });
+    bar.classList.toggle("cut", red != null && frac >= red);
   }
 
   function renderGear(value, transmission) {

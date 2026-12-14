@@ -14,7 +14,7 @@ ACCENT_PRESETS: dict[str, dict[str, str]] = {
     "white": {"hex": "#F4FBFF", "label": "Branco"},
 }
 
-DEFAULT_THEME = "hud"  # hud | classic | moderno | gamer | esportivo | retro | noite
+DEFAULT_THEME = "hud"
 DEFAULT_ACCENT = "arc"
 DEFAULT_ACCENT_HEX = ACCENT_PRESETS[DEFAULT_ACCENT]["hex"]
 
@@ -29,6 +29,12 @@ THEME_ORDER: tuple[str, ...] = (
     "esportivo",
     "retro",
     "noite",
+    "premium",
+    "virtual",
+    "corrida",
+    "pista",
+    "vidro",
+    "showroom",
 )
 THEME_LABELS: dict[str, str] = {
     "hud": "HUD",
@@ -38,6 +44,12 @@ THEME_LABELS: dict[str, str] = {
     "esportivo": "Esportivo",
     "retro": "Retrô",
     "noite": "Noite",
+    "premium": "Premium",
+    "virtual": "Virtual",
+    "corrida": "Corrida",
+    "pista": "Pista",
+    "vidro": "Vidro",
+    "showroom": "Showroom",
 }
 
 _ACCENT_ALIASES = {
@@ -75,6 +87,11 @@ _THEME_ALIASES = {
     "lcd": "retro",
     "night": "noite",
     "dim": "noite",
+    "cockpit": "virtual",
+    "race": "corrida",
+    "datalog": "pista",
+    "glass": "vidro",
+    "studio": "showroom",
 }
 
 
@@ -198,6 +215,12 @@ def apply_defaults(ui: dict[str, Any] | None) -> dict[str, Any]:
     except (TypeError, ValueError):
         scale = 1.0
     out["car_scale"] = max(0.3, min(2.5, scale))
+    try:
+        dim = float(out.get("wallpaper_dim", 0.55))
+    except (TypeError, ValueError):
+        dim = 0.55
+    out["wallpaper_dim"] = max(0.0, min(0.85, dim))
+    out["wallpaper"] = bool(out.get("wallpaper"))
     if "turn_sound" not in out:
         out["turn_sound"] = False
     else:

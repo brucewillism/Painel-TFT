@@ -162,6 +162,7 @@
     applyCarPaint();
     applyGaugeLayout();
     applySkin();
+    applyDecor();
     if (window.LancerHUDCar) setTimeout(function () { LancerHUDCar.resize(); }, 40);
   }
 
@@ -170,6 +171,19 @@
     if (fromUrl) return fromUrl;
     var fromCfg = window.LancerThemes ? LancerThemes.normalize(settings.ui && settings.ui.theme) : "";
     return fromCfg || "hud";
+  }
+
+  function applyDecor() {
+    var ui = (settings && settings.ui) || {};
+    var dim = ui.wallpaper_dim != null ? ui.wallpaper_dim : 0.55;
+    document.documentElement.style.setProperty("--wall-dim", String(dim));
+    document.documentElement.classList.toggle("has-wall", !!ui.wallpaper);
+    if (ui.wallpaper_url) document.documentElement.style.setProperty("--wall-image", "url(\"" + ui.wallpaper_url + "\")");
+    var vid = $("boot-video");
+    if (vid && ui.boot_video && ui.boot_video_url) {
+      if (vid.getAttribute("src") !== ui.boot_video_url) vid.src = ui.boot_video_url;
+      vid.setAttribute("data-ready", "1");
+    }
   }
 
   function applySkin() {

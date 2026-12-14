@@ -1,5 +1,11 @@
 # Histórico
 
+## 0.10.0
+
+- Seis temas novos, cada um com desenho de medidor, tipo, moldura e disposição: Premium, Virtual, Corrida, Pista, Vidro e Showroom. Entram no ciclo da tecla T, em `?theme=` e nas miniaturas de `/ajustes`. As luzes-espia, a multimídia e os cartões de ECU continuam em todos.
+- Corrida mostra a barra de shift light e volta/delta. Pista pisca vermelho quando um valor passa do limite.
+- Papel de parede e vídeo de partida sobem por `/ajustes` para `app/static/uploads/` (fora do git). A foto escurece com `ui.wallpaper_dim`. O vídeo toca na abertura e pode ser pulado.
+
 ## 0.9.0
 
 - Chicote opcional (`harness.enabled`): digitais com debounce e detecção de pisca, VSS/tacômetro por frequência e ADS1115 com tabela ohm→%. A prioridade por sinal escolhe OBD ou chicote. Luzes-espia novas no cluster (ABS, óleo, bateria, airbag, ré, freio), seta piscando. Esquema em `docs/ligacao-chicote.md`. 12 V nunca entra no GPIO.
