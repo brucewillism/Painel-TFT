@@ -2,10 +2,10 @@
 (function (global) {
   "use strict";
 
-  var VIEWS = ["info", "car", "graphs", "diag", "trip", "themes"];
+  var VIEWS = ["info", "car", "graphs", "diag", "trip", "themes", "media"];
   var VIEW_LABEL = {
     info: "INFO", car: "CARRO", graphs: "GRÁFICOS",
-    diag: "FALHAS", trip: "VIAGEM", themes: "TEMAS"
+    diag: "FALHAS", trip: "VIAGEM", themes: "TEMAS", media: "MÍDIA"
   };
   var WIDGETS = {
     fuel: ["Combustível", "fuel_level", "%", 0],
@@ -17,7 +17,12 @@
     throttle: ["Acelerador", "throttle", "%", 0],
     load: ["Carga", "engine_load", "%", 0],
     intake: ["Admissão", "intake_temp", "°C", 0],
-    map: ["MAP", "map", "kPa", 0]
+    map: ["MAP", "map", "kPa", 0],
+    boost: ["Boost", "boost_kpa", "kPa", 0],
+    afr: ["AFR", "afr", "", 1],
+    oilp: ["Óleo", "oil_pressure_kpa", "kPa", 0],
+    fuelp: ["Combustível", "fuel_pressure_kpa", "kPa", 0],
+    egt: ["EGT", "egt_c", "°C", 0]
   };
   var MODELS = {
     lancer: ["LANCER 2008–2017", 0.30, 0.46, 0.22, 0.36, false],
@@ -40,7 +45,9 @@
     ["rpm", "RPM", 8000, "#ffb000"],
     ["speed", "km/h", 180, "#f7feff"],
     ["coolant_temp", "Água °C", 130, "#ff6a3a"],
-    ["throttle", "Acelerador %", 100, "#39ff14"]
+    ["throttle", "Acelerador %", 100, "#39ff14"],
+    ["boost_kpa", "Boost kPa", 200, "#ff4d6a"],
+    ["afr", "AFR", 18, "#7CFF6B"]
   ];
   var series = {};
   GRAPHS.forEach(function (g) { series[g[0]] = []; });
@@ -403,6 +410,9 @@
       drawCar(ui.car_model || "lancer", ui.car_color || "#b1121a", val(snap, "speed") || 0, ui.cluster_car !== false);
     } else {
       if (global.LancerCar3D) LancerCar3D.hide();
+    }
+    if (view === "media" && snap) {
+      if (val(snap, "reverse_lamp") || val(snap, "airbag")) show("info");
     }
     if (view === "graphs") {
       drawGraphs();

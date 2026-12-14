@@ -14,6 +14,8 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WITH_OVERLAY=0
+WITH_CAN=0
+FAST_BOOT=0
 NOW=0
 HDMI="${PAINEL_HDMI:-HDMI-A-1}"
 
@@ -24,6 +26,8 @@ Uso: sudo ./scripts/setup-pi-kiosk.sh [opções]
   --hdmi HDMI-A-1|HDMI-A-2   saída de vídeo (padrão HDMI-A-1, a do lado da USB-C no Pi 4)
   --user NOME                usuário do desktop e do serviço (padrão: quem chamou o sudo)
   --with-overlay             liga o filesystem só de leitura (raspi-config). Precisa reiniciar.
+  --with-can                 overlay do MCP2515 (can0, 16 MHz, INT BCM 25). Precisa reiniciar.
+  --fast-boot                boot_delay=0, sem splash do Pi e cursor do console. Precisa reiniciar.
   --now                      sobe o backend agora; o Chromium entra no próximo login gráfico
   -h, --help                 esta ajuda
 
@@ -49,6 +53,8 @@ fi
 PI_USER="${PAINEL_USER:-${SUDO_USER:-pi}}"
 HDMI="${PAINEL_HDMI:-HDMI-A-1}"
 WITH_OVERLAY=0
+WITH_CAN=0
+FAST_BOOT=0
 NOW=0
 
 while [[ $# -gt 0 ]]; do
@@ -56,6 +62,8 @@ while [[ $# -gt 0 ]]; do
     --hdmi) HDMI="${2:-}"; shift ;;
     --user) PI_USER="${2:-}"; shift ;;
     --with-overlay) WITH_OVERLAY=1 ;;
+    --with-can) WITH_CAN=1 ;;
+    --fast-boot) FAST_BOOT=1 ;;
     --now) NOW=1 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Opção desconhecida: $1" >&2; usage; exit 2 ;;
@@ -92,6 +100,24 @@ mount -o remount,rw "$BOOT" 2>/dev/null || true
 
 echo "==> Modo de vídeo 1920×720 em $BOOT ($HDMI)"
 python3 "$ROOT/scripts/pi_kiosk_boot.py" --boot "$BOOT" --hdmi "$HDMI"
+if [[ "$FAST_BOOT" -eq 1 || "$WITH_CAN" -eq 1 ]]; then
+  echo "==> Boot rápido / CAN"
+  python3 -c '
+import sys
+sys.path.insert(0, sys.argv[1])
+import pi_kiosk_boot as boot
+from pathlib import Path
+boot_dir, fast, can = Path(sys.argv[2]), sys.argv[3] == "1", sys.argv[4] == "1"
+cfg = boot_dir / "config.txt"
+cmd = boot_dir / "cmdline.txt"
+if fast and cfg.is_file():
+    cfg.write_text(boot.patch_fast_text(cfg.read_text(encoding="utf-8")), encoding="utf-8")
+if fast and cmd.is_file():
+    cmd.write_text(boot.patch_cmdline_fast(cmd.read_text(encoding="utf-8")), encoding="utf-8")
+if can and cfg.is_file():
+    cfg.write_text(boot.patch_can_text(cfg.read_text(encoding="utf-8")), encoding="utf-8")
+' "$ROOT/scripts" "$BOOT" "$FAST_BOOT" "$WITH_CAN"
+fi
 
 echo "==> Descanso de tela desligado"
 if command -v raspi-config >/dev/null 2>&1; then

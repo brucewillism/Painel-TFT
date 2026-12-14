@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import os
 import random
 import threading
 import time
@@ -474,6 +475,31 @@ class SimulatorVehicleSource(VehicleSource):
         self.store.update("door_open", 0, "", "simulator", "Porta aberta")
         self.store.update("seatbelt", 1.0 if ign else 0.0, "", "simulator", "Cinto")
         self.store.update("check_engine", 1.0 if self._mil else 0.0, "", "simulator", "Check engine")
+        bulb_s = float(os.environ.get("PAINEL_BULB_CHECK") or (self.cfg.get("lights") or {}).get("bulb_check_s") or 0)
+        bulb = bulb_s > 0 and elapsed < bulb_s
+        self.store.update("abs", 1.0 if bulb else 0.0, "", "simulator", "ABS")
+        self.store.update("oil", 1.0 if bulb or self._rpm < 350 else 0.0, "", "simulator", "Óleo")
+        self.store.update("battery_lamp", 1.0 if bulb or voltage < 12.2 else 0.0, "", "simulator", "Bateria")
+        self.store.update("airbag", 1.0 if bulb else 0.0, "", "simulator", "Airbag")
+        self.store.update("reverse_lamp", 0.0, "", "simulator", "Ré")
+        self.store.update("ignition", 1.0 if ign or running else 0.0, "", "simulator", "Ignição")
+        boost = max(0.0, map_kpa - 101.3)
+        self.store.update("boost_kpa", round(boost, 1), "kPa", "simulator", "Boost")
+        afr = 14.7 - (throttle / 100.0) * 1.4 + (0.6 if decelerating else 0.0)
+        self.store.update("afr", round(max(10.0, min(18.0, afr)), 2), "", "simulator", "AFR")
+        self.store.update("lambda", round(afr / 14.7, 3), "", "simulator", "Lambda")
+        oil_p = 0.0 if self._rpm < 350 else min(450.0, 80.0 + self._rpm / 20.0)
+        self.store.update("oil_pressure_kpa", round(oil_p, 0), "kPa", "simulator", "Pressão de óleo")
+        self.store.update("fuel_pressure_kpa", round(350.0 if running else 0.0, 0), "kPa", "simulator", "Pressão de combustível")
+        self.store.update("egt_c", round(280.0 + throttle * 4.5, 0), "°C", "simulator", "EGT")
+        def _be(value: int) -> list[int]:
+            value = max(-32768, min(32767, int(value))) & 0xFFFF
+            return [(value >> 8) & 0xFF, value & 0xFF]
+        frames = [
+            {"id": 0x14080600, "data": _be(int(throttle * 10)) + _be(int(map_kpa * 10)) + _be(int(intake * 10)) + _be(int(coolant * 10))},
+            {"id": 0x14080602, "data": _be(int((afr / 14.7) * 1000)) + _be(int(self._rpm)) + _be(int(coolant * 10)) + [0, 0]},
+        ]
+        self.store.set_meta("can_sniff", frames)
         mode = "SPORT" if self._mode == "launch" else "NORMAL"
         self.store.update("drive_mode", mode, "", "simulator", "Modo de condução")
 

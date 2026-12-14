@@ -170,7 +170,7 @@ def apply_defaults(ui: dict[str, Any] | None) -> dict[str, Any]:
     out["unused_telltales"] = "hide" if unused in {"hide", "hidden", "off"} else "dim"
     out["layout"] = normalize_layout(out.get("layout"))
     widgets = out.get("cluster_widgets")
-    allowed = {"fuel", "coolant", "volt", "trip", "kml", "avgkml", "throttle", "load", "intake", "map"}
+    allowed = {"fuel", "coolant", "volt", "trip", "kml", "avgkml", "throttle", "load", "intake", "map", "boost", "afr", "oilp", "fuelp", "egt"}
     if not isinstance(widgets, list):
         widgets = ["fuel", "coolant", "volt", "kml"]
     clean = [str(w) for w in widgets if str(w) in allowed][:4]
@@ -198,6 +198,10 @@ def apply_defaults(ui: dict[str, Any] | None) -> dict[str, Any]:
     except (TypeError, ValueError):
         scale = 1.0
     out["car_scale"] = max(0.3, min(2.5, scale))
+    if "turn_sound" not in out:
+        out["turn_sound"] = False
+    else:
+        out["turn_sound"] = bool(out["turn_sound"])
     if "car_paint" not in out:
         out["car_paint"] = True
     else:
@@ -207,7 +211,7 @@ def apply_defaults(ui: dict[str, Any] | None) -> dict[str, Any]:
     else:
         out["cluster_car"] = bool(out["cluster_car"])
     view = str(out.get("cluster_view") or "info").lower()
-    if view not in {"info", "car", "graphs", "diag", "trip", "themes"}:
+    if view not in {"info", "car", "graphs", "diag", "trip", "themes", "media"}:
         view = "info"
     out["cluster_view"] = view
     return out

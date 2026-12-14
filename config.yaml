@@ -23,6 +23,10 @@ can:
   request_id: 0x7DF        # broadcast funcional OBD2
   response_id: 0x7E8       # ECU motora típica
   timeout_s: 0.08
+  # listen: decodifica quadros de broadcast (ECU preparada). obd: ISO 15765 no lugar do ELM.
+  mode: obd                # obd | listen
+  ecu: fueltech            # fueltech | lancer | haltech | link | ecumaster | aem | megasquirt
+  apply_ecu: false         # true grava no painel o que o decoder achar. No simulador os sinais já vêm direto.
 
 gps:
   enabled: true
@@ -265,6 +269,71 @@ lights:
       parking_brake:   {byte: 1, mask: 0x01}
       door_open:       {byte: 1, mask: 0x02}
       seatbelt:        {byte: 1, mask: 0x04}
+
+# Chicote do painel original. Desligado: o OBD/simulador segue como está.
+# Nunca ligue 12 V no GPIO. O esquema está em docs/ligacao-chicote.md.
+harness:
+  enabled: false
+  active_high: false       # false = optoacoplador leva o GPIO a 0 quando o 12 V chega
+  debounce_s: 0.04
+  priority: obd            # obd | harness | harness_if_present
+  pins:
+    turn_left: {pin: null, active_high: false}
+    turn_right: {pin: null, active_high: false}
+    high_beam: {pin: null, active_high: false}
+    low_beam: {pin: null, active_high: false}
+    parking_lights: {pin: null, active_high: false}
+    parking_brake: {pin: null, active_high: false}
+    seatbelt: {pin: null, active_high: false}
+    door_open: {pin: null, active_high: false}
+    battery_lamp: {pin: null, active_high: false}
+    oil: {pin: null, active_high: false}
+    check_engine: {pin: null, active_high: false}
+    abs: {pin: null, active_high: false}
+    airbag: {pin: null, active_high: false}
+    reverse_lamp: {pin: null, active_high: false}
+    ignition: {pin: null, active_high: false}
+    brake: {pin: null, active_high: false}
+  vss:
+    enabled: false
+    pulses_per_km: 4000    # calibre na rua: pulses_per_km = hz * 3600 / km/h
+    window_s: 0.5
+  tach:
+    enabled: false
+    pulses_per_rev: 2
+    window_s: 0.3
+  analog:
+    fuel_level:
+      channel: 0           # ADS1115 A0, boia
+      v_pull: 3.3
+      r_pull: 220
+      table: [[10, 100], [40, 50], [110, 0]]   # ohm -> %
+    coolant_temp:
+      channel: 1
+      table: [[200, 100], [2500, 20]]
+    oil_pressure_kpa:
+      channel: 2
+      table: [[10, 0], [180, 500]]
+
+# Standby com a ignição desligada. hardware: true chama vcgencmd no Pi.
+power:
+  enabled: false
+  standby_minutes: 15
+  cutoff_v: 11.8
+  shutdown_always: false
+  hardware: false
+  x728: false
+
+# Multimídia. mock não abre processo. livi é o receptor recomendado no Pi 4.
+media:
+  enabled: true
+  backend: mock            # mock | livi
+  launch: false
+  dongle: CPC200-CCPA
+
+# git pull pelo celular. Falso até você querer. O rollback volta ao commit anterior.
+update:
+  enabled: false
 
 # —— Desempenho, pista, IMU, telemetria, dash cam, shift, saúde, LEDs, TPMS, valet ——
 sport:

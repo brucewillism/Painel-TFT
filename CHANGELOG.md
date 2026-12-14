@@ -1,5 +1,14 @@
 # Histórico
 
+## 0.9.0
+
+- Chicote opcional (`harness.enabled`): digitais com debounce e detecção de pisca, VSS/tacômetro por frequência e ADS1115 com tabela ohm→%. A prioridade por sinal escolhe OBD ou chicote. Luzes-espia novas no cluster (ABS, óleo, bateria, airbag, ré, freio), seta piscando. Esquema em `docs/ligacao-chicote.md`. 12 V nunca entra no GPIO.
+- CAN: overlay MCP2515 no `setup-pi-kiosk.sh --with-can`. Escuta configurável. IDs do Lancer em `profiles/can/lancer-2016.yaml`, todos desligados e marcados a confirmar. FuelTech FTCAN 2.0 (pacotes simplificados do manual) decodifica boost, lambda/AFR, óleo e RPM. Haltech, Link, ECUMaster, AEM e MegaSquirt ficam no gancho. Sniffer em `/ajustes`. O modo `source: can` continua o OBD ISO 15765 no lugar do ELM.
+- Multimídia simulada no centro (tecla M), com velocidade e RPM nas laterais. Dongle recomendado: Carlinkit CPC200-CCPA com o receptor LIVI. Ré ou airbag devolvem o cluster.
+- Standby (`power.enabled`) em vez de desligar na hora: acorda com ignição, porta, desarme ou pulso, e pede corte depois de X minutos se a tensão cair. X728 fica opcional.
+- `--fast-boot` grava `boot_delay=0`, sem splash e sem cursor do console. Atualização por git pull em `/ajustes`, desligada até `update.enabled`, com volta ao commit anterior se o pull falhar.
+- Lista de peças e preços vistos em dezembro de 2026: `docs/pecas-ghost.md`.
+
 ## 0.8.0
 
 - Em `/ajustes`, busca de modelos 3D no Sketchfab (miniatura, autor, licença, faces) com paginação. Licenças NC aparecem em destaque. Sem internet a busca avisa e os modelos já baixados continuam.
