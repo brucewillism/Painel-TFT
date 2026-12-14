@@ -200,15 +200,30 @@ html.layout-cluster body.perf .cg-num { text-shadow: none; }
 }
 
 .cluster-telltales {
-  flex: 0 0 48px;
+  flex: 0 0 auto;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 2px;
-  padding: 0 4px;
+  padding: 2px 4px;
   border: 1px solid var(--c-line-soft);
   background: var(--c-panel-2);
 }
+.cluster-telltales .telltale.blink.on { animation: ttBlink 0.55s steps(1) infinite; }
+@keyframes ttBlink { 50% { opacity: 0.15; } }
+.media-mock {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid var(--c-line);
+}
+.media-kicker { letter-spacing: 0.16em; color: var(--c-label); font-size: 13px; }
+.media-title { font-family: var(--c-font); font-size: 42px; font-weight: 800; }
+.media-mock p { margin: 0; max-width: 46ch; color: var(--c-muted); font-size: 16px; }
 .cluster-telltales .telltale {
   width: auto;
   flex: 1 1 0;

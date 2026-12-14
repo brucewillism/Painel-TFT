@@ -5,7 +5,8 @@
 
   var TELLTALES = [
     "low_beam", "high_beam", "parking_lights", "turn_left", "turn_right",
-    "parking_brake", "check_engine", "door_open", "seatbelt"
+    "parking_brake", "brake", "check_engine", "door_open", "seatbelt",
+    "abs", "oil", "battery_lamp", "airbag", "reverse_lamp"
   ];
   var speed = { target: 0, display: 0, max: 240 };
   var rpm = { target: 0, display: 0, max: 8000 };

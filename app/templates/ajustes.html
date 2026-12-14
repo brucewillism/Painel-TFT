@@ -132,6 +132,7 @@
         <option value="diag">Falhas</option>
         <option value="trip">Viagem km/l</option>
         <option value="themes">Temas</option>
+        <option value="media">Multimídia</option>
       </select>
     </label>
     <label>Fundo animado
@@ -144,6 +145,52 @@
     <button class="primary" id="btn-save" type="button">Salvar no painel</button>
     <div class="msg" id="save-msg"></div>
   </section>
+  <section id="sec-harness">
+    <h2>CHICOTE</h2>
+    <p class="lead">Pino BCM vazio = não usa essa entrada. 12 V só no optoacoplador. Prioridade diz quem ganha do OBD.</p>
+    <label>Prioridade
+      <select id="io-priority">
+        <option value="obd">OBD ganha</option>
+        <option value="harness">Chicote ganha</option>
+        <option value="harness_if_present">Chicote se houver leitura</option>
+      </select>
+    </label>
+    <label>Seta esquerda (BCM) <input id="io-turn-l" type="text" inputmode="numeric" placeholder="vazio"></label>
+    <label>Seta direita (BCM) <input id="io-turn-r" type="text" inputmode="numeric" placeholder="vazio"></label>
+    <label>Ignição (BCM) <input id="io-ign" type="text" inputmode="numeric" placeholder="vazio"></label>
+    <label>Pulsos do VSS por km <input id="io-vss" type="text" inputmode="numeric" value="4000"></label>
+    <div class="msg" id="io-live"></div>
+    <button class="primary" id="io-save" type="button">Salvar chicote</button>
+  </section>
+  <section id="sec-can">
+    <h2>CAN</h2>
+    <label>ECU
+      <select id="io-ecu">
+        <option value="fueltech">FuelTech FTCAN 2.0</option>
+        <option value="lancer">Lancer (IDs a confirmar)</option>
+        <option value="haltech">Haltech (YAML)</option>
+        <option value="link">Link G4 (YAML)</option>
+        <option value="ecumaster">ECUMaster (YAML)</option>
+        <option value="aem">AEM (YAML)</option>
+        <option value="megasquirt">MegaSquirt (YAML)</option>
+      </select>
+    </label>
+    <div class="msg" id="io-ecu-note"></div>
+    <div class="lib" id="io-sniff"></div>
+    <button class="ghost" id="io-sniff-refresh" type="button">Ver quadros</button>
+  </section>
+  <section>
+    <h2>ENERGIA E VERSÃO</h2>
+    <label>Standby após a ignição
+      <select id="io-power">
+        <option value="0">Desligado</option>
+        <option value="1">Ligado</option>
+      </select>
+    </label>
+    <button class="ghost" id="io-media" type="button">Abrir multimídia no cluster</button>
+    <button class="danger" id="io-update" type="button">Atualizar o painel (git pull)</button>
+    <div class="msg" id="io-update-msg"></div>
+  </section>
   <section>
     <h2>FALHAS</h2>
     <div id="dtcs"></div>
@@ -153,7 +200,8 @@
     var WIDGETS = [
       ["fuel", "Combustível"], ["coolant", "Temperatura"], ["volt", "Tensão"],
       ["trip", "Viagem"], ["kml", "km/L agora"], ["avgkml", "Média km/L"],
-      ["throttle", "Acelerador"], ["load", "Carga"], ["intake", "Admissão"], ["map", "MAP"]
+      ["throttle", "Acelerador"], ["load", "Carga"], ["intake", "Admissão"], ["map", "MAP"],
+      ["boost", "Boost"], ["afr", "AFR"], ["oilp", "Pressão óleo"], ["fuelp", "Pressão combustível"], ["egt", "EGT"]
     ];
     var THEMES = [
       ["hud", "HUD", "#00d8ff", "#00060a"],
@@ -426,10 +474,70 @@
         sfStatus();
       });
     }
+    function pinOrEmpty(value) {
+      var t = String(value || "").trim();
+      if (!t) return null;
+      var n = Number(t);
+      return Number.isFinite(n) ? n : null;
+    }
+    function loadIo() {
+      return fetch("/api/vehicle-io").then(function (r) { return r.json(); }).then(function (data) {
+        var h = data.harness || {};
+        var pins = h.pins || {};
+        document.getElementById("io-priority").value = h.priority || "obd";
+        document.getElementById("io-turn-l").value = (pins.turn_left && pins.turn_left.pin != null) ? pins.turn_left.pin : "";
+        document.getElementById("io-turn-r").value = (pins.turn_right && pins.turn_right.pin != null) ? pins.turn_right.pin : "";
+        document.getElementById("io-ign").value = (pins.ignition && pins.ignition.pin != null) ? pins.ignition.pin : "";
+        document.getElementById("io-vss").value = (h.vss && h.vss.pulses_per_km) || 4000;
+        var live = data.live || {};
+        document.getElementById("io-live").textContent = "Ao vivo: " + (live.speed == null ? "—" : live.speed) + " km/h · boost " + (live.boost_kpa == null ? "—" : live.boost_kpa) + " · AFR " + (live.afr == null ? "—" : live.afr);
+        document.getElementById("io-ecu").value = (data.can && data.can.ecu) || "fueltech";
+        document.getElementById("io-ecu-note").textContent = data.ecu_note || "";
+        document.getElementById("io-power").value = (data.power && data.power.enabled) ? "1" : "0";
+        var sniff = data.sniff || [];
+        document.getElementById("io-sniff").innerHTML = sniff.length ? sniff.map(function (f) {
+          return "<div class='meta'>" + esc(f.id) + " " + esc((f.data || []).join(" ")) + "</div>";
+        }).join("") : "<div class='meta'>Nenhum quadro ainda. No simulador eles aparecem com a física.</div>";
+      }).catch(function () {
+        document.getElementById("io-live").textContent = "Sem leitura do painel.";
+      });
+    }
+    document.getElementById("io-save").addEventListener("click", function () {
+      var body = {
+        harness: {
+          priority: document.getElementById("io-priority").value,
+          pins: {
+            turn_left: { pin: pinOrEmpty(document.getElementById("io-turn-l").value), active_high: false },
+            turn_right: { pin: pinOrEmpty(document.getElementById("io-turn-r").value), active_high: false },
+            ignition: { pin: pinOrEmpty(document.getElementById("io-ign").value), active_high: false }
+          },
+          vss: { enabled: true, pulses_per_km: Number(document.getElementById("io-vss").value) || 4000 }
+        },
+        can: { ecu: document.getElementById("io-ecu").value },
+        power: { enabled: document.getElementById("io-power").value === "1" }
+      };
+      fetch("/api/vehicle-io", { method: "PUT", headers: headers(), body: JSON.stringify(body) }).then(function (r) {
+        document.getElementById("io-update-msg").textContent = r.ok ? "Chicote salvo nesta sessão." : "Não salvou. Confira o PIN.";
+        if (r.ok) loadIo();
+      });
+    });
+    document.getElementById("io-sniff-refresh").addEventListener("click", loadIo);
+    document.getElementById("io-media").addEventListener("click", function () {
+      save({ ui: { cluster_view: "media" } });
+    });
+    document.getElementById("io-update").addEventListener("click", function () {
+      if (!confirm("Baixar a atualização e reiniciar o serviço?")) return;
+      fetch("/api/update", { method: "POST", headers: headers(), body: JSON.stringify({ confirm: true, ref: "main" }) })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (res) {
+          document.getElementById("io-update-msg").textContent = res.ok ? "Atualizado." : ((res.d && (res.d.detail || res.d.error)) || "Não atualizou.");
+        });
+    });
     fetch("/api/settings").then(function (r) { return r.json(); }).then(apply);
     loadDtcs();
     sfStatus();
     loadLibrary();
+    loadIo();
   </script>
 </body>
 </html>

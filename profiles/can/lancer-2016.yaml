@@ -1,0 +1,50 @@
+# IDs CAN do Lancer HL 2016 (4B11 / CVT). Nenhum destes foi confirmado
+# neste carro. O sniffer de /ajustes é o jeito de preencher. enabled: true
+# só depois de ver o quadro de verdade. OBD nos pinos 6 e 14 continua em
+# 500 kbit/s, 11 bits, pedido 0x7DF — isso sim é padrão ISO 15765.
+id: lancer-2016
+bitrate: 500000
+confidence: unconfirmed
+signals:
+  rpm:
+    id: 0x308
+    byte: 0
+    length: 2
+    scale: 0.25
+    enabled: false
+    confidence: unconfirmed
+    note: "ID citado em fóruns de Outlander/ASX. Não usar no HL sem sniffer."
+  speed:
+    id: 0x215
+    byte: 0
+    length: 2
+    scale: 0.01
+    enabled: false
+    confidence: unconfirmed
+    note: "A confirmar. O velocímetro do painel pode vir da ECU ou do ABS."
+  coolant_temp:
+    id: 0x308
+    byte: 3
+    length: 1
+    scale: 1
+    offset: -40
+    signed: false
+    enabled: false
+    confidence: unconfirmed
+  turn_left:
+    id: 0x210
+    byte: 0
+    mask: 0x10
+    length: 1
+    signed: false
+    enabled: false
+    confidence: unconfirmed
+    note: "Exemplo já usado em lights.can. Confirme o bit."
+  turn_right:
+    id: 0x210
+    byte: 0
+    mask: 0x20
+    length: 1
+    signed: false
+    enabled: false
+    confidence: unconfirmed

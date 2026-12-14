@@ -426,7 +426,7 @@ class ClusterViewBody(BaseModel):
     view: str = "info"
 
 
-_CLUSTER_VIEWS = ("info", "car", "graphs", "diag", "trip", "themes")
+_CLUSTER_VIEWS = ("info", "car", "graphs", "diag", "trip", "themes", "media")
 
 
 def _apply_view(name: str) -> str:
@@ -662,6 +662,86 @@ def sketchfab_delete(uid: str, request: Request) -> dict:
         state.cfg.setdefault("ui", {}).update(state.settings["ui"])
         _publish_settings()
     return {"ok": True}
+
+
+class VehicleIoBody(BaseModel):
+    harness: dict | None = None
+    can: dict | None = None
+    power: dict | None = None
+
+
+class UpdateBody(BaseModel):
+    confirm: bool = False
+    ref: str = "main"
+
+
+def _live_signals() -> dict:
+    snap = state.store.snapshot() if getattr(state, "store", None) else {}
+    signals = snap.get("signals") or {}
+    keys = (
+        "turn_left", "turn_right", "rpm", "speed", "boost_kpa", "afr",
+        "oil_pressure_kpa", "fuel_pressure_kpa", "egt_c", "battery_voltage", "fuel_level",
+    )
+    return {key: (signals.get(key) or {}).get("value") for key in keys}
+
+
+@app.get("/api/vehicle-io")
+def vehicle_io() -> dict:
+    cfg = getattr(state, "cfg", None) or {}
+    can = cfg.get("can") or {}
+    from .can_decode import STUBS, describe
+    return {
+        "harness": cfg.get("harness") or {},
+        "can": {k: can.get(k) for k in ("mode", "ecu", "bitrate", "channel", "apply_ecu")},
+        "ecu_note": describe(str(can.get("ecu") or "")),
+        "ecu_stubs": STUBS,
+        "power": (state.store.get_meta("power") if getattr(state, "store", None) else None) or {"state": "run", "enabled": False},
+        "media": cfg.get("media") or {},
+        "update": {"enabled": bool((cfg.get("update") or {}).get("enabled"))},
+        "live": _live_signals(),
+        "sniff": (state.store.get_meta("can_sniff") if getattr(state, "store", None) else None) or [],
+    }
+
+
+@app.put("/api/vehicle-io")
+def put_vehicle_io(body: VehicleIoBody, request: Request) -> dict:
+    _deny_valet("ajustes")
+    if not _allow_write(request):
+        raise HTTPException(401, "Pareie o app com o PIN para alterar o chicote.")
+    cfg = state.cfg
+    if body.harness:
+        cfg.setdefault("harness", {}).update(body.harness)
+    if body.can:
+        cfg.setdefault("can", {}).update(body.can)
+    if body.power:
+        cfg.setdefault("power", {}).update(body.power)
+    if getattr(state, "lights", None):
+        state.lights.bind_config(cfg)
+        state.lights.harness.cfg = cfg
+        state.lights.standby.cfg = cfg
+    return vehicle_io()
+
+
+@app.post("/api/update")
+def post_update(body: UpdateBody, request: Request) -> dict:
+    _deny_valet("ajustes")
+    if not _allow_write(request):
+        raise HTTPException(401, "Pareie o app com o PIN para atualizar.")
+    if not body.confirm:
+        raise HTTPException(400, "Envie confirm: true.")
+    if not bool((state.cfg.get("update") or {}).get("enabled")):
+        raise HTTPException(403, "Atualização desligada. Ligue update.enabled no config.yaml.")
+    from .ota import apply_update
+    import subprocess
+
+    def runner(args: list[str]) -> tuple[int, str]:
+        try:
+            done = subprocess.run(args, cwd=str(ROOT), capture_output=True, text=True, timeout=120)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            return 1, str(exc)
+        return done.returncode, (done.stdout or "") + (done.stderr or "")
+
+    return apply_update(body.ref or "main", runner)
 
 
 @app.post("/api/cluster/view/cycle")

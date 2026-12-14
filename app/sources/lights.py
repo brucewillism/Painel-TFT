@@ -23,9 +23,15 @@ TELLTALES = (
     ("turn_left", "Seta esquerda"),
     ("turn_right", "Seta direita"),
     ("parking_brake", "Freio de mão"),
+    ("brake", "Freio"),
     ("check_engine", "Check engine"),
     ("door_open", "Porta aberta"),
     ("seatbelt", "Cinto"),
+    ("abs", "ABS"),
+    ("oil", "Óleo"),
+    ("battery_lamp", "Bateria"),
+    ("airbag", "Airbag"),
+    ("reverse_lamp", "Ré"),
 )
 
 TELLTALE_IDS = tuple(t[0] for t in TELLTALES)
@@ -52,6 +58,12 @@ _ALIASES = {
     "doors": "door_open",
     "seatbelt_off": "seatbelt",  # lâmpada acende com o cinto solto
     "belt": "seatbelt",
+    "abs_lamp": "abs",
+    "oil_pressure": "oil",
+    "battery": "battery_lamp",
+    "srs": "airbag",
+    "reverse": "reverse_lamp",
+    "ign": "ignition",
 }
 
 
@@ -192,6 +204,10 @@ class LightsSource:
         self.can_source = can_source
         self.pin_reader = pin_reader
         self.backend = lights_backend(cfg)
+        from ..harness import Harness
+        from ..standby import Standby
+        self.harness = Harness(store, cfg, pin_reader=pin_reader)
+        self.standby = Standby(cfg)
 
     def bind_config(self, cfg: dict) -> None:
         self.cfg = cfg
@@ -227,9 +243,15 @@ class LightsSource:
             "turn_left": flag("turn_left"),
             "turn_right": flag("turn_right"),
             "parking_brake": flag("parking_brake"),
+            "brake": flag("brake"),
             "check_engine": flag("check_engine"),
             "door_open": flag("door_open"),
             "seatbelt": flag("seatbelt", "seatbelt_off"),
+            "abs": flag("abs"),
+            "oil": flag("oil"),
+            "battery_lamp": flag("battery_lamp"),
+            "airbag": flag("airbag"),
+            "reverse_lamp": flag("reverse_lamp"),
         }
 
     def _from_gpio(self) -> dict[str, bool | None]:
@@ -288,5 +310,23 @@ class LightsSource:
             if on is not None:
                 merged[key] = bool(on)
         snap["values"] = merged
+        try:
+            self.harness.cfg = self.cfg
+            self.harness.tick()
+        except Exception:
+            pass
+        try:
+            self.standby.cfg = self.cfg
+            import time
+            volt = self.store.value("battery_voltage")
+            ign = self.store.value("ignition")
+            self.store.set_meta("power", self.standby.tick(
+                time.time(),
+                ignition=True if ign is None else bool(ign),
+                door=bool(merged.get("door_open")),
+                voltage=float(volt) if isinstance(volt, (int, float)) else None,
+            ))
+        except Exception:
+            pass
         self.store.set_meta("lights", snap)
         return snap

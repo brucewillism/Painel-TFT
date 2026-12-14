@@ -39,6 +39,50 @@ def patch_config_text(text: str, hdmi: str) -> str:
     return body
 
 
+FAST_BEGIN = "# BEGIN painel-tft-fast"
+FAST_END = "# END painel-tft-fast"
+CAN_BEGIN = "# BEGIN painel-tft-can"
+CAN_END = "# END painel-tft-can"
+_FAST_RE = re.compile(re.escape(FAST_BEGIN) + r".*?" + re.escape(FAST_END) + r"\n?", re.S)
+_CAN_RE = re.compile(re.escape(CAN_BEGIN) + r".*?" + re.escape(CAN_END) + r"\n?", re.S)
+
+
+def fast_block() -> str:
+    return (
+        f"{FAST_BEGIN}\n"
+        "boot_delay=0\n"
+        "disable_splash=1\n"
+        f"{FAST_END}\n"
+    )
+
+
+def can_block(interrupt: int = 25) -> str:
+    return (
+        f"{CAN_BEGIN}\n"
+        "# HAT MCP2515 (Waveshare RS485 CAN: cristal 16 MHz, INT no BCM 25).\n"
+        "dtparam=spi=on\n"
+        f"dtoverlay=mcp2515-can0,oscillator=16000000,interrupt={int(interrupt)}\n"
+        f"{CAN_END}\n"
+    )
+
+
+def patch_fast_text(text: str) -> str:
+    body = _FAST_RE.sub("", text).rstrip() + "\n\n" + fast_block()
+    return body
+
+
+def patch_can_text(text: str, interrupt: int = 25) -> str:
+    body = _CAN_RE.sub("", text).rstrip() + "\n\n" + can_block(interrupt)
+    return body
+
+
+def patch_cmdline_fast(text: str) -> str:
+    parts = [p for p in text.split() if p and not p.startswith("logo.nologo") and p != "vt.global_cursor_default=0"]
+    parts.append("logo.nologo")
+    parts.append("vt.global_cursor_default=0")
+    return " ".join(parts) + "\n"
+
+
 def patch_cmdline_text(text: str, hdmi: str) -> str:
     parts = [p for p in text.split() if p]
     prefix = f"video={hdmi}:"

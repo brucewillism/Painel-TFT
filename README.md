@@ -142,6 +142,30 @@ do cartão e o sistema pode corromper. Caminhos possíveis:
    Ajustes e espere apagar, ou dê `sudo shutdown -h now` por SSH, e só
    então tire a chave.
 
+## Chicote, CAN e multimídia (0.9.0)
+
+Tudo nasce desligado, fora a tela de multimídia simulada. O ELM327 e o simulador seguem iguais.
+
+- **Chicote:** `harness.enabled`. Optoacoplador PC817 nas entradas de 12 V, ADS1115 na boia. Mapa e prioridade em `/ajustes`. O desenho e a tabela para preencher os pinos do conector C-04 estão em `docs/ligacao-chicote.md`.
+- **CAN:** `scripts/setup-pi-kiosk.sh --with-can` sobe o MCP2515 em can0. `source: can` fala OBD ISO 15765 (0x7DF) e dispensa o ELM. `can.ecu: fueltech` entende o pacote simplificado público da FuelTech. Os IDs do Lancer estão em `profiles/can/lancer-2016.yaml` com `enabled: false` até o sniffer de `/ajustes` confirmar. Haltech, Link, ECUMaster e AEM não têm mapa único: o gancho avisa e espera um YAML.
+- **Multimídia:** tecla **M** ou o botão em `/ajustes`. Sem dongle é uma tela de ensaio; o receptor recomendado no Pi 4 é o LIVI com o Carlinkit CPC200-CCPA. Ré ou airbag saem dessa tela.
+- **Energia:** `power.enabled` entra em standby quando a ignição some e acorda na porta, no desarme, na ignição ou num pulso. O corte por tensão usa o ADS1115 ou o X728 (`power.x728`).
+- **Boot:** `sudo ./scripts/setup-pi-kiosk.sh --fast-boot` (pode junto com `--with-can`). `boot_delay=0`, splash do Pi desligado. O app continua no systemd, antes de depender do uso da tela.
+- **Atualizar pelo celular:** `update.enabled: true` e o botão em `/ajustes`. Se o `git pull` falha, o repositório volta ao commit que estava rodando.
+- **Peças e preços:** `docs/pecas-ghost.md`.
+
+## Chicote, CAN e multimídia (0.9.0)
+
+Tudo nasce desligado, fora a tela de multimídia simulada. O ELM327 e o simulador seguem iguais.
+
+- **Chicote:** `harness.enabled`. Optoacoplador PC817 nas entradas de 12 V, ADS1115 na boia. Mapa e prioridade em `/ajustes`. O desenho e a tabela para preencher os pinos do conector C-04 estão em `docs/ligacao-chicote.md`.
+- **CAN:** `scripts/setup-pi-kiosk.sh --with-can` sobe o MCP2515 em can0. `source: can` fala OBD ISO 15765 (0x7DF) e dispensa o ELM. `can.ecu: fueltech` entende o pacote simplificado público da FuelTech. Os IDs do Lancer estão em `profiles/can/lancer-2016.yaml` com `enabled: false` até o sniffer de `/ajustes` confirmar. Haltech, Link, ECUMaster e AEM não têm mapa único: o gancho avisa e espera um YAML.
+- **Multimídia:** tecla **M** ou o botão em `/ajustes`. Sem dongle é uma tela de ensaio; o receptor recomendado no Pi 4 é o LIVI com o Carlinkit CPC200-CCPA. Ré ou airbag saem dessa tela.
+- **Energia:** `power.enabled` entra em standby quando a ignição some e acorda na porta, no desarme, na ignição ou num pulso. O corte por tensão usa o ADS1115 ou o X728 (`power.x728`).
+- **Boot:** `sudo ./scripts/setup-pi-kiosk.sh --fast-boot` (pode junto com `--with-can`). `boot_delay=0`, splash do Pi desligado. O app continua no systemd, antes de depender do uso da tela.
+- **Atualizar pelo celular:** `update.enabled: true` e o botão em `/ajustes`. Se o `git pull` falha, o repositório volta ao commit que estava rodando.
+- **Peças e preços:** `docs/pecas-ghost.md`.
+
 ## Cluster 12,3" 1920×720 (no lugar do painel)
 
 Pensado para o LCD barra do Lancer HL 2016: 1920×720, sem toque, ~300 nits,

@@ -905,6 +905,10 @@
         ev.preventDefault();
         LancerDrive.cycle(ev.shiftKey ? -1 : 1);
       }
+      if ((ev.key === "m" || ev.key === "M") && window.LancerDrive) {
+        ev.preventDefault();
+        LancerDrive.show(LancerDrive.current() === "media" ? "info" : "media");
+      }
     });
 
     var status = await loadStatus();
