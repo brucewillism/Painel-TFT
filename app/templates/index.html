@@ -19,7 +19,9 @@
       var theme = (new URLSearchParams(location.search).get("theme") || "").toLowerCase();
       var skins = { classico: "classic", "clássico": "classic", modern: "moderno", vaporwave: "retro", "retrô": "retro", night: "noite", racing: "gamer", sport: "esportivo" };
       theme = skins[theme] || theme;
-      var known = { hud: 1, classic: 1, moderno: 1, gamer: 1, esportivo: 1, retro: 1, noite: 1 };
+      var known = { hud: 1, classic: 1, moderno: 1, gamer: 1, esportivo: 1, retro: 1, noite: 1, premium: 1, virtual: 1, corrida: 1, pista: 1, vidro: 1, showroom: 1, cockpit: 1, race: 1, glass: 1, studio: 1 };
+      var skins2 = { cockpit: "virtual", race: "corrida", datalog: "pista", glass: "vidro", studio: "showroom" };
+      theme = skins2[theme] || theme;
       document.documentElement.setAttribute("data-skin", known[theme] ? theme : "hud");
     })();
   </script>
@@ -37,16 +39,19 @@
   <link rel="stylesheet" href="/static/themes/retro.css">
   <link rel="stylesheet" href="/static/themes/noite.css">
   <link rel="stylesheet" href="/static/themes/chrome.css">
+  <link rel="stylesheet" href="/static/themes/skins.css">
 </head>
 <body class="theme-hud" data-theme="hud" data-accent="arc">
   <div id="cluster" aria-label="Cluster 1920 por 720">
     <div class="cluster-fx" id="cluster-fx" aria-hidden="true"></div>
     <div class="cluster-boot" id="cluster-boot" hidden>
+      <video id="boot-video" hidden playsinline></video>
       <div class="boot-kicker">MITSUBISHI</div>
       <div class="boot-logo">PAINEL TFT</div>
       <canvas id="boot-car" width="520" height="140"></canvas>
       <div class="boot-sub">LANCER HL · 2016</div>
     </div>
+    <div id="shift-lights" aria-hidden="true"></div>
     <header class="cluster-bar">
       <div class="cluster-title">PAINEL TFT <em>2016</em> <span class="cluster-skin" id="cluster-skin">HUD</span> <span class="cluster-skin" id="cluster-view-label">INFO</span></div>
       <div class="cluster-pills">
@@ -90,6 +95,7 @@
               <div id="cluster-gear">P</div>
               <div id="cluster-gear-strip"></div>
             </div>
+            <div id="lap-readout"><span id="lap-time">VOLTA —</span><span id="lap-delta">Δ —</span></div>
             <div class="cluster-stats" id="cluster-stats">
               <div class="stat" id="stat-fuel">
                 <span class="k">Combustível</span>
@@ -827,6 +833,7 @@
   <script src="/static/js/themes/esportivo.js"></script>
   <script src="/static/js/themes/retro.js"></script>
   <script src="/static/js/themes/noite.js"></script>
+  <script src="/static/js/themes/pack.js"></script>
   <script src="/static/js/setup.js"></script>
   <script src="/static/js/extras.js"></script>
   <script src="/static/js/cluster.js"></script>

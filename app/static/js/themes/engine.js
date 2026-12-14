@@ -4,7 +4,7 @@
 (function (global) {
   "use strict";
 
-  var ORDER = ["hud", "classic", "moderno", "gamer", "esportivo", "retro", "noite"];
+  var ORDER = ["hud", "classic", "moderno", "gamer", "esportivo", "retro", "noite", "premium", "virtual", "corrida", "pista", "vidro", "showroom"];
   var LABELS = {
     hud: "HUD",
     classic: "CLÁSSICO",
@@ -12,7 +12,13 @@
     gamer: "GAMER",
     esportivo: "ESPORTIVO",
     retro: "RETRÔ",
-    noite: "NOITE"
+    noite: "NOITE",
+    premium: "PREMIUM",
+    virtual: "VIRTUAL",
+    corrida: "CORRIDA",
+    pista: "PISTA",
+    vidro: "VIDRO",
+    showroom: "SHOWROOM"
   };
   var ALIASES = {
     classico: "classic",
@@ -33,7 +39,12 @@
     "retrô": "retro",
     lcd: "retro",
     night: "noite",
-    dim: "noite"
+    dim: "noite",
+    cockpit: "virtual",
+    race: "corrida",
+    datalog: "pista",
+    glass: "vidro",
+    studio: "showroom"
   };
   var reg = {};
 

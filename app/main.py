@@ -481,6 +481,89 @@ async def cluster_car_upload(request: Request, file: UploadFile = File(...)) -> 
     return {"ok": True, "bytes": len(data), "url": "/static/models/uploads/car.glb"}
 
 
+_UPLOADS = ROOT / "app" / "static" / "uploads"
+
+
+def _decor_ui(info: dict) -> None:
+    ui = state.settings.setdefault("ui", {})
+    ui["wallpaper"] = bool(info.get("wallpaper"))
+    ui["wallpaper_url"] = info.get("wallpaper_url") or ""
+    ui["boot_video"] = bool(info.get("video"))
+    ui["boot_video_url"] = info.get("video_url") or ""
+    state.settings["ui"] = apply_ui_defaults(ui)
+    state.cfg.setdefault("ui", {}).update(state.settings["ui"])
+    _publish_settings()
+
+
+@app.get("/api/cluster/decor")
+def cluster_decor() -> dict:
+    from .decor import decor_status
+    info = decor_status(_UPLOADS)
+    ui = (getattr(state, "settings", None) or {}).get("ui") or {}
+    info["wallpaper_dim"] = ui.get("wallpaper_dim", 0.55)
+    return info
+
+
+@app.post("/api/cluster/wallpaper")
+async def cluster_wallpaper(request: Request, file: UploadFile = File(...)) -> dict:
+    _deny_valet("ajustes")
+    if not _allow_write(request):
+        raise HTTPException(401, "Pareie o app com o PIN para enviar o papel de parede.")
+    from .decor import decor_status, save_wallpaper
+    data = await file.read()
+    try:
+        save_wallpaper(_UPLOADS, data)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    info = decor_status(_UPLOADS)
+    _decor_ui(info)
+    return info
+
+
+@app.delete("/api/cluster/wallpaper")
+def cluster_wallpaper_delete(request: Request) -> dict:
+    _deny_valet("ajustes")
+    if not _allow_write(request):
+        raise HTTPException(401, "Pareie o app com o PIN para tirar o papel de parede.")
+    from .decor import decor_status
+    if _UPLOADS.is_dir():
+        for old in _UPLOADS.glob("wallpaper.*"):
+            old.unlink()
+    info = decor_status(_UPLOADS)
+    _decor_ui(info)
+    return info
+
+
+@app.post("/api/cluster/boot-video")
+async def cluster_boot_video(request: Request, file: UploadFile = File(...)) -> dict:
+    _deny_valet("ajustes")
+    if not _allow_write(request):
+        raise HTTPException(401, "Pareie o app com o PIN para enviar o vídeo.")
+    from .decor import decor_status, save_boot_video
+    data = await file.read()
+    try:
+        save_boot_video(_UPLOADS, data)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    info = decor_status(_UPLOADS)
+    _decor_ui(info)
+    return info
+
+
+@app.delete("/api/cluster/boot-video")
+def cluster_boot_video_delete(request: Request) -> dict:
+    _deny_valet("ajustes")
+    if not _allow_write(request):
+        raise HTTPException(401, "Pareie o app com o PIN para tirar o vídeo.")
+    from .decor import decor_status
+    path = _UPLOADS / "boot.mp4"
+    if path.is_file():
+        path.unlink()
+    info = decor_status(_UPLOADS)
+    _decor_ui(info)
+    return info
+
+
 def _sketchfab_http(exc: Exception) -> HTTPException:
     if isinstance(exc, SketchfabOffline):
         return HTTPException(503, str(exc))

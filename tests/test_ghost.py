@@ -92,6 +92,15 @@ def test_update_rolls_back() -> None:
     assert apply_update("main;rm", runner)["ok"] is False
 
 
+def test_wallpaper_and_boot_video_magic() -> None:
+    from app.decor import image_kind, is_mp4, save_wallpaper
+    assert image_kind(b"\xff\xd8\xff\xe0") == "jpg"
+    assert image_kind(b"\x89PNG\r\n\x1a\nrest") == "png"
+    assert image_kind(b"not an image") is None
+    assert is_mp4(b"\x00\x00\x00\x18ftypisom") is True
+    assert is_mp4(b"webm") is False
+
+
 def test_fast_boot_and_can_overlay_are_idempotent() -> None:
     base = "dtparam=audio=on\n"
     once = boot.patch_fast_text(base)
