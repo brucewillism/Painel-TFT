@@ -53,7 +53,7 @@
 </head>
 <body>
   <h1>PAINEL TFT</h1>
-  <p class="lead">Ajustes do cluster pelo celular. O painel no carro não tem toque.</p>
+  <p class="lead">Ajustes do painel pelo celular ou pela central multimídia. Serve para qualquer carro.</p>
   <section>
     <h2>PIN</h2>
     <label>PIN da rede <input id="pin" type="password" inputmode="numeric" value="2016"></label>
@@ -162,12 +162,31 @@
     <div class="msg" id="io-live"></div>
     <button class="primary" id="io-save" type="button">Salvar chicote</button>
   </section>
+  <section id="sec-vehicle">
+    <h2>VEÍCULO</h2>
+    <label>Perfil do carro
+      <select id="io-vehicle-profile"></select>
+    </label>
+    <button class="primary" id="io-vehicle-save" type="button">Usar este carro</button>
+    <div class="msg" id="io-vehicle-msg"></div>
+  </section>
   <section id="sec-can">
     <h2>CAN</h2>
-    <label>ECU
+    <label>Perfil CAN
+      <select id="io-can-profile"></select>
+    </label>
+    <label>Bitrate
+      <select id="io-bitrate">
+        <option value="auto">Automático (500 / 250 kbit/s)</option>
+        <option value="500000">500 kbit/s</option>
+        <option value="250000">250 kbit/s</option>
+      </select>
+    </label>
+    <label>ECU / decoder
       <select id="io-ecu">
-        <option value="fueltech">FuelTech FTCAN 2.0</option>
+        <option value="universal">Universal OBD2-CAN</option>
         <option value="lancer">Lancer (IDs a confirmar)</option>
+        <option value="fueltech">FuelTech FTCAN 2.0</option>
         <option value="haltech">Haltech (YAML)</option>
         <option value="link">Link G4 (YAML)</option>
         <option value="ecumaster">ECUMaster (YAML)</option>
@@ -176,8 +195,13 @@
       </select>
     </label>
     <div class="msg" id="io-ecu-note"></div>
+    <div class="msg" id="io-sniff-state"></div>
     <div class="lib" id="io-sniff"></div>
     <button class="ghost" id="io-sniff-refresh" type="button">Ver quadros</button>
+    <a class="ghost" id="io-sniff-export" href="/api/can/sniff/export">Exportar candump</a>
+    <button class="ghost" id="io-sniff-clear" type="button">Limpar captura</button>
+    <button class="primary" id="io-can-save" type="button">Salvar CAN</button>
+    <div class="msg" id="io-can-msg"></div>
   </section>
   <section>
     <h2>ENERGIA E VERSÃO</h2>
@@ -508,13 +532,35 @@
         document.getElementById("io-vss").value = (h.vss && h.vss.pulses_per_km) || 4000;
         var live = data.live || {};
         document.getElementById("io-live").textContent = "Ao vivo: " + (live.speed == null ? "—" : live.speed) + " km/h · boost " + (live.boost_kpa == null ? "—" : live.boost_kpa) + " · AFR " + (live.afr == null ? "—" : live.afr);
-        document.getElementById("io-ecu").value = (data.can && data.can.ecu) || "fueltech";
-        document.getElementById("io-ecu-note").textContent = data.ecu_note || "";
+        var canProf = document.getElementById("io-can-profile");
+        if (canProf && data.can_profiles) {
+          canProf.innerHTML = data.can_profiles.map(function (p) {
+            return "<option value='" + esc(p.id) + "'>" + esc(p.name || p.id) + "</option>";
+          }).join("");
+          canProf.value = (data.can && data.can.profile) || "universal-obd2";
+        }
+        var vehProf = document.getElementById("io-vehicle-profile");
+        if (vehProf && data.vehicle_profiles) {
+          vehProf.innerHTML = "<option value='auto'>Automático (VIN / genérico)</option>" + data.vehicle_profiles.map(function (p) {
+            return "<option value='" + esc(p.id) + "'>" + esc(p.name || p.id) + "</option>";
+          }).join("");
+          vehProf.value = data.vehicle_profile || "auto";
+        }
+        var br = document.getElementById("io-bitrate");
+        if (br) br.value = String((data.can && data.can.bitrate) || "auto");
+        document.getElementById("io-ecu").value = (data.can && data.can.ecu) || "universal";
+        document.getElementById("io-ecu-note").textContent = (data.ecu_note || "") + (data.can_bitrate_active ? (" · bitrate ativo " + data.can_bitrate_active) : "");
         document.getElementById("io-power").value = (data.power && data.power.enabled) ? "1" : "0";
         var sniff = data.sniff || [];
+        var live = data.sniff_live ? "can0 ao vivo" : "simulador / sem can0";
+        document.getElementById("io-sniff-state").textContent = "Sniffer: " + live + " · enlace " + (data.vehicle_link || "—");
         document.getElementById("io-sniff").innerHTML = sniff.length ? sniff.map(function (f) {
-          return "<div class='meta'>" + esc(f.id) + " " + esc((f.data || []).join(" ")) + "</div>";
-        }).join("") : "<div class='meta'>Nenhum quadro ainda. No simulador eles aparecem com a física.</div>";
+          var id = f.id_hex || f.id;
+          var bytes = f.hex || (f.data || []).map(function (b) { return Number(b).toString(16).toUpperCase().padStart(2, "0"); }).join(" ");
+          var changed = (f.changed && f.changed.length) ? (" · mudou byte " + f.changed.join(",")) : "";
+          var count = f.count != null ? (" ×" + f.count) : "";
+          return "<div class='meta'>" + esc(id) + "  " + esc(bytes) + esc(count) + esc(changed) + "</div>";
+        }).join("") : "<div class='meta'>Nenhum quadro ainda. No simulador eles aparecem com a física. No carro, ligue source: can e can0.</div>";
       }).catch(function () {
         document.getElementById("io-live").textContent = "Sem leitura do painel.";
       });
@@ -530,7 +576,11 @@
           },
           vss: { enabled: true, pulses_per_km: Number(document.getElementById("io-vss").value) || 4000 }
         },
-        can: { ecu: document.getElementById("io-ecu").value },
+        can: {
+          ecu: document.getElementById("io-ecu").value,
+          profile: document.getElementById("io-can-profile").value,
+          bitrate: document.getElementById("io-bitrate").value
+        },
         power: { enabled: document.getElementById("io-power").value === "1" }
       };
       fetch("/api/vehicle-io", { method: "PUT", headers: headers(), body: JSON.stringify(body) }).then(function (r) {
@@ -538,7 +588,37 @@
         if (r.ok) loadIo();
       });
     });
+    document.getElementById("io-vehicle-save").addEventListener("click", function () {
+      var id = document.getElementById("io-vehicle-profile").value || "auto";
+      fetch("/api/vehicle/profile", { method: "POST", headers: headers(), body: JSON.stringify({ id: id, setup_completed: true }) })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+        .then(function (res) {
+          document.getElementById("io-vehicle-msg").textContent = res.ok ? "Perfil do carro aplicado." : "Não aplicou o perfil.";
+        }).catch(function () {
+          document.getElementById("io-vehicle-msg").textContent = "Falha ao aplicar o perfil.";
+        });
+    });
+    document.getElementById("io-can-save").addEventListener("click", function () {
+      var body = {
+        can: {
+          ecu: document.getElementById("io-ecu").value,
+          profile: document.getElementById("io-can-profile").value,
+          bitrate: document.getElementById("io-bitrate").value
+        }
+      };
+      fetch("/api/vehicle-io", { method: "PUT", headers: headers(), body: JSON.stringify(body) }).then(function (r) {
+        document.getElementById("io-can-msg").textContent = r.ok ? "Perfil CAN e bitrate salvos nesta sessão." : "Não salvou. Confira o PIN.";
+        if (r.ok) loadIo();
+      });
+    });
     document.getElementById("io-sniff-refresh").addEventListener("click", loadIo);
+    document.getElementById("io-sniff-clear").addEventListener("click", function () {
+      fetch("/api/can/sniff/clear", { method: "POST", headers: headers() }).then(function () { loadIo(); });
+    });
+    setInterval(function () {
+      var sec = document.getElementById("sec-can");
+      if (sec && sec.offsetParent !== null) loadIo();
+    }, 1000);
     document.getElementById("io-media").addEventListener("click", function () {
       save({ ui: { cluster_view: "media" } });
     });

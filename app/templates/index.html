@@ -10,11 +10,16 @@
       var mode = "";
       if (q === "cluster" || q === "wide" || q === "bar" || q === "1920x720" || q === "1920") mode = "cluster";
       else if (q === "compact" || q === "7" || q === "7in" || q === "800x480" || q === "800") mode = "compact";
+      else if (q === "multimidia" || q === "multimedia" || q === "headunit" || q === "10" || q === "10in" || q === "9" || q === "9in" || q === "12" || q === "12in" || q === "1280x720" || q === "1024x600" || q === "1920x1080") mode = "multimidia";
       if (!mode) {
         var w = window.innerWidth || 0, h = window.innerHeight || 0;
-        mode = (w >= 1600 && h >= 600 && h <= 960 && w / h >= 2) ? "cluster" : "compact";
+        var ratio = h ? (w / h) : 0;
+        if (w >= 1600 && h >= 600 && h <= 960 && ratio >= 2) mode = "cluster";
+        else if (w >= 960 && h >= 540) mode = "multimidia";
+        else mode = "compact";
       }
-      document.documentElement.classList.add("layout-" + mode);
+      document.documentElement.classList.add("layout-" + (mode === "multimidia" ? "cluster" : mode));
+      if (mode === "multimidia") document.documentElement.classList.add("layout-multimidia");
       document.documentElement.setAttribute("data-layout", mode);
       var theme = (new URLSearchParams(location.search).get("theme") || "").toLowerCase();
       var skins = { classico: "classic", "clássico": "classic", modern: "moderno", vaporwave: "retro", "retrô": "retro", night: "noite", racing: "gamer", sport: "esportivo" };
@@ -55,7 +60,7 @@
     <header class="cluster-bar">
       <div class="cluster-title">PAINEL TFT <em>2016</em> <span class="cluster-skin" id="cluster-skin">HUD</span> <span class="cluster-skin" id="cluster-view-label">INFO</span></div>
       <div class="cluster-pills">
-        <span id="cluster-obd" data-ok="0">OBD</span>
+        <span id="cluster-obd" data-ok="0">SEM ECU</span>
         <span id="cluster-gps" data-ok="0">GPS</span>
         <span id="cluster-src">—</span>
       </div>
@@ -208,7 +213,7 @@
       <span class="brand-year">2016</span>
     </div>
     <div class="status-pills">
-      <span class="pill" id="pill-vehicle" data-ok="0">OBD</span>
+      <span class="pill" id="pill-vehicle" data-ok="0">SEM ECU</span>
       <span class="pill" id="pill-gps" data-ok="0">GPS</span>
       <span class="pill pill-src" id="pill-source">—</span>
     </div>
@@ -824,6 +829,12 @@
         <button class="btn primary" id="wiz-next">Continuar</button>
       </div>
     </div>
+  </div>
+  <div id="touch-dock" hidden>
+    <button type="button" data-touch="theme">Tema</button>
+    <button type="button" data-touch="view">Vista</button>
+    <button type="button" data-touch="media">Mídia</button>
+    <a href="/ajustes">Ajustes</a>
   </div>
   <script src="/static/js/themes/engine.js"></script>
   <script src="/static/js/themes/hud.js"></script>

@@ -49,10 +49,13 @@ def test_layout_auto_cluster_compact() -> None:
     assert normalize_layout("wide") == "cluster"
     assert normalize_layout("7") == "compact"
     assert normalize_layout("800x480") == "compact"
+    assert normalize_layout("multimidia") == "multimidia"
+    assert normalize_layout("1280x720") == "multimidia"
     ui = apply_defaults({})
     assert ui["layout"] == "auto"
     assert apply_defaults({"layout": "cluster"})["layout"] == "cluster"
     assert apply_defaults({"layout": "compact"})["layout"] == "compact"
+    assert apply_defaults({"layout": "multimidia"})["layout"] == "multimidia"
 
 
 def test_default_accent_is_arc_reactor() -> None:

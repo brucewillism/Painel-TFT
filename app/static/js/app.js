@@ -51,33 +51,57 @@
     var v = String(raw || "").trim().toLowerCase();
     if (v === "cluster" || v === "wide" || v === "bar" || v === "1920x720" || v === "1920") return "cluster";
     if (v === "compact" || v === "7" || v === "7in" || v === "800x480" || v === "800") return "compact";
+    if (v === "multimidia" || v === "multimedia" || v === "headunit" || v === "10" || v === "10in" || v === "9" || v === "9in" || v === "12" || v === "12in" || v === "1280x720" || v === "1024x600" || v === "1920x1080" || v === "1280" || v === "1024") return "multimidia";
     if (v === "auto") return "auto";
     return "";
   }
   function autoLayout() {
     var w = window.innerWidth || 0;
     var h = window.innerHeight || 0;
-    if (w >= 1600 && h >= 600 && h <= 960 && (w / h) >= 2) return "cluster";
+    var ratio = h ? (w / h) : 0;
+    if (w >= 1600 && h >= 600 && h <= 960 && ratio >= 2) return "cluster";
+    if (w >= 960 && h >= 540) return "multimidia";
     return "compact";
   }
   function resolveLayout() {
     var q = layoutToken(params().get("layout"));
-    if (q === "cluster" || q === "compact") return q;
+    if (q === "cluster" || q === "compact" || q === "multimidia") return q;
     var cfg = layoutToken(settings.ui && settings.ui.layout);
-    if (cfg === "cluster" || cfg === "compact") return cfg;
+    if (cfg === "cluster" || cfg === "compact" || cfg === "multimidia") return cfg;
     return autoLayout();
   }
+  function fitMultimidia() {
+    var root = document.documentElement;
+    var scale = Math.min((window.innerWidth || 1920) / 1920, (window.innerHeight || 720) / 720);
+    root.style.setProperty("--mm-scale", String(scale));
+    var left = Math.max(0, ((window.innerWidth || 1920) - 1920 * scale) / 2);
+    var top = Math.max(0, ((window.innerHeight || 720) - 720 * scale) / 2);
+    root.style.setProperty("--mm-left", left + "px");
+    root.style.setProperty("--mm-top", top + "px");
+  }
+  var viewHoldUntil = 0;
+  function holdClusterView() { viewHoldUntil = Date.now() + 2000; }
   function applyLayout() {
     var mode = resolveLayout();
     var root = document.documentElement;
-    if (root.getAttribute("data-layout") !== mode) {
-      root.classList.remove("layout-cluster", "layout-compact");
-      root.classList.add("layout-" + mode);
-      root.setAttribute("data-layout", mode);
+    var visual = mode === "multimidia" ? "cluster" : mode;
+    root.classList.remove("layout-cluster", "layout-compact", "layout-multimidia");
+    root.classList.add("layout-" + visual);
+    if (mode === "multimidia") root.classList.add("layout-multimidia");
+    root.setAttribute("data-layout", mode);
+    document.body.classList.remove("layout-cluster", "layout-compact", "layout-multimidia");
+    document.body.classList.add("layout-" + visual);
+    if (mode === "multimidia") document.body.classList.add("layout-multimidia");
+    if (window.LancerCluster) LancerCluster.setActive(visual === "cluster");
+    var dock = $("touch-dock");
+    if (dock) dock.hidden = mode !== "multimidia";
+    if (mode === "multimidia") fitMultimidia();
+    else {
+      root.style.removeProperty("--mm-scale");
+      root.style.removeProperty("--mm-left");
+      root.style.removeProperty("--mm-top");
     }
-    document.body.classList.remove("layout-cluster", "layout-compact");
-    document.body.classList.add("layout-" + mode);
-    if (window.LancerCluster) LancerCluster.setActive(mode === "cluster");
+    if (window.LancerCluster && LancerCluster.invalidateMap) LancerCluster.invalidateMap();
     return mode;
   }
   function isCvt() { return (settings.transmission || "cvt") !== "manual"; }
@@ -490,7 +514,9 @@
     lastSnap = snap;
     var meta = snap.meta || {};
     if (meta.transmission) settings.transmission = meta.transmission;
-    $("pill-vehicle").dataset.ok = meta.vehicle_connected ? "1" : "0";
+    var link = meta.vehicle_link || (meta.vehicle_connected ? "connected" : "waiting");
+    $("pill-vehicle").dataset.ok = meta.vehicle_connected ? "1" : (link === "reconnecting" ? "wait" : "0");
+    $("pill-vehicle").textContent = meta.vehicle_connected ? "OBD" : (link === "reconnecting" ? "LIGANDO" : "SEM ECU");
     $("pill-gps").dataset.ok = meta.gps_connected ? "1" : "0";
     $("pill-source").textContent = (meta.source || "—").toUpperCase();
 
@@ -563,7 +589,9 @@
       applyAccent();
       applyNightMode(new Date());
       applyLayout();
-      if (window.LancerDrive && settings.ui && settings.ui.cluster_view) LancerDrive.show(settings.ui.cluster_view);
+      if (window.LancerDrive && settings.ui && settings.ui.cluster_view && Date.now() >= viewHoldUntil) {
+        LancerDrive.show(settings.ui.cluster_view);
+      }
     }
     var hudCtx = {
       units: settings.units,
@@ -917,11 +945,19 @@
       }
       if ((ev.key === "v" || ev.key === "V") && window.LancerDrive) {
         ev.preventDefault();
+        holdClusterView();
         LancerDrive.cycle(ev.shiftKey ? -1 : 1);
       }
       if ((ev.key === "m" || ev.key === "M") && window.LancerDrive) {
         ev.preventDefault();
-        LancerDrive.show(LancerDrive.current() === "media" ? "info" : "media");
+        holdClusterView();
+        var mediaView = LancerDrive.current() === "media" ? "info" : "media";
+        LancerDrive.show(mediaView);
+        fetch("/api/cluster/view", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ view: mediaView })
+        }).catch(function () {});
       }
     });
 
@@ -943,11 +979,46 @@
     try { LancerMap.init(mapCfg); } catch (e) {}
     if (window.LancerCluster) LancerCluster.mount(mapCfg);
     window.addEventListener("resize", function () {
+      var mode = resolveLayout();
+      if (mode === "multimidia") fitMultimidia();
       if (layoutToken(params().get("layout"))) return;
       var cfg = layoutToken(settings.ui && settings.ui.layout);
-      if (cfg === "cluster" || cfg === "compact") return;
+      if (cfg === "cluster" || cfg === "compact" || cfg === "multimidia") return;
       applyLayout();
     });
+    var dock = $("touch-dock");
+    var dockTimer = 0;
+    function showDock() {
+      if (!dock || dock.hidden) return;
+      dock.classList.remove("idle");
+      clearTimeout(dockTimer);
+      dockTimer = setTimeout(function () { dock.classList.add("idle"); }, 4000);
+    }
+    if (dock) {
+      dock.addEventListener("click", function (ev) {
+        var btn = ev.target && ev.target.closest("[data-touch]");
+        if (!btn) return;
+        var act = btn.getAttribute("data-touch");
+        if (act === "theme") cycleSkin(1);
+        if (act === "view" && window.LancerDrive) {
+          holdClusterView();
+          LancerDrive.cycle(1);
+        }
+        if (act === "media" && window.LancerDrive) {
+          holdClusterView();
+          var nxt = LancerDrive.current() === "media" ? "info" : "media";
+          LancerDrive.show(nxt);
+          fetch("/api/cluster/view", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ view: nxt })
+          }).catch(function () {});
+        }
+        showDock();
+      });
+      document.addEventListener("pointerdown", showDock);
+      showDock();
+    }
     initRangeUi();
     if (status.trip_id) {
       try {

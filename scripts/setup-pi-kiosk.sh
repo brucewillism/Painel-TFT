@@ -15,8 +15,10 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WITH_OVERLAY=0
 WITH_CAN=0
+WITH_HOTSPOT=0
 FAST_BOOT=0
 NOW=0
+CAN_OSC="${PAINEL_CAN_OSC:-12000000}"
 HDMI="${PAINEL_HDMI:-HDMI-A-1}"
 
 usage() {
@@ -26,7 +28,10 @@ Uso: sudo ./scripts/setup-pi-kiosk.sh [opções]
   --hdmi HDMI-A-1|HDMI-A-2   saída de vídeo (padrão HDMI-A-1, a do lado da USB-C no Pi 4)
   --user NOME                usuário do desktop e do serviço (padrão: quem chamou o sudo)
   --with-overlay             liga o filesystem só de leitura (raspi-config). Precisa reiniciar.
-  --with-can                 overlay do MCP2515 (can0, 16 MHz, INT BCM 25). Precisa reiniciar.
+  --with-can                 overlay do MCP2515 (can0, INT BCM 25) e sobe can0 no boot. Precisa reiniciar.
+  --can-osc 12000000|8000000|16000000
+                             cristal do HAT (padrão 12000000, Waveshare Rev 2.1 de 12 MHz).
+  --with-hotspot             hotspot Wi-Fi PainelTFT no boot, para a central Android 10".
   --fast-boot                boot_delay=0, sem splash do Pi e cursor do console. Precisa reiniciar.
   --now                      sobe o backend agora; o Chromium entra no próximo login gráfico
   -h, --help                 esta ajuda
@@ -45,7 +50,7 @@ for _arg in "$@"; do
 done
 
 if [[ "${EUID}" -ne 0 ]]; then
-  exec sudo --preserve-env=PAINEL_USER,PAINEL_HDMI \
+  exec sudo --preserve-env=PAINEL_USER,PAINEL_HDMI,PAINEL_CAN_OSC \
     env "PAINEL_USER=${PAINEL_USER:-$USER}" \
     "$0" "$@"
 fi
@@ -54,8 +59,10 @@ PI_USER="${PAINEL_USER:-${SUDO_USER:-pi}}"
 HDMI="${PAINEL_HDMI:-HDMI-A-1}"
 WITH_OVERLAY=0
 WITH_CAN=0
+WITH_HOTSPOT=0
 FAST_BOOT=0
 NOW=0
+CAN_OSC="${PAINEL_CAN_OSC:-12000000}"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -63,6 +70,8 @@ while [[ $# -gt 0 ]]; do
     --user) PI_USER="${2:-}"; shift ;;
     --with-overlay) WITH_OVERLAY=1 ;;
     --with-can) WITH_CAN=1 ;;
+    --can-osc) CAN_OSC="${2:-}"; shift ;;
+    --with-hotspot) WITH_HOTSPOT=1 ;;
     --fast-boot) FAST_BOOT=1 ;;
     --now) NOW=1 ;;
     -h|--help) usage; exit 0 ;;
@@ -70,6 +79,11 @@ while [[ $# -gt 0 ]]; do
   esac
   shift
 done
+
+if [[ "$CAN_OSC" != "8000000" && "$CAN_OSC" != "12000000" && "$CAN_OSC" != "16000000" ]]; then
+  echo "Cristal CAN inválido: $CAN_OSC (use 8000000, 12000000 ou 16000000)" >&2
+  exit 2
+fi
 
 if [[ "$HDMI" != "HDMI-A-1" && "$HDMI" != "HDMI-A-2" ]]; then
   echo "HDMI inválido: $HDMI (use HDMI-A-1 ou HDMI-A-2)" >&2
@@ -115,8 +129,8 @@ if fast and cfg.is_file():
 if fast and cmd.is_file():
     cmd.write_text(boot.patch_cmdline_fast(cmd.read_text(encoding="utf-8")), encoding="utf-8")
 if can and cfg.is_file():
-    cfg.write_text(boot.patch_can_text(cfg.read_text(encoding="utf-8")), encoding="utf-8")
-' "$ROOT/scripts" "$BOOT" "$FAST_BOOT" "$WITH_CAN"
+    cfg.write_text(boot.patch_can_text(cfg.read_text(encoding="utf-8"), oscillator=int(sys.argv[5])), encoding="utf-8")
+' "$ROOT/scripts" "$BOOT" "$FAST_BOOT" "$WITH_CAN" "$CAN_OSC"
 fi
 
 echo "==> Descanso de tela desligado"
@@ -166,6 +180,12 @@ if command -v apt-get >/dev/null 2>&1; then
   apt-get install -y curl ca-certificates python3 python3-venv || true
   apt-get install -y chromium || apt-get install -y chromium-browser || echo "AVISO: Chromium não instalado."
   apt-get install -y unclutter || apt-get install -y unclutter-xfixes || echo "AVISO: unclutter não instalado (o cluster esconde o cursor via CSS)."
+  if [[ "$WITH_CAN" -eq 1 ]]; then
+    apt-get install -y can-utils iproute2 || echo "AVISO: can-utils/iproute2 não instalados."
+  fi
+  if [[ "$WITH_HOTSPOT" -eq 1 ]]; then
+    apt-get install -y network-manager || echo "AVISO: network-manager não instalado (nmcli)."
+  fi
 fi
 
 if [[ ! -x "$ROOT/.venv/bin/python" ]]; then
@@ -208,6 +228,23 @@ sed "s|__ROOT__|$ROOT|g; s|__USER__|$PI_USER|g" "$ROOT/systemd/lancer-painel.ser
 install -m 644 /tmp/lancer-painel.service.painel "$SERVICE_DST"
 install -m 644 "$ROOT/systemd/lancer-painel.service.d/cluster.conf" "$DROPIN_DIR/cluster.conf"
 rm -f /tmp/lancer-painel.service.painel
+if [[ "$WITH_CAN" -eq 1 ]]; then
+  echo "==> SocketCAN can0 no boot (cristal ${CAN_OSC} Hz)"
+  CAN_UNIT=/etc/systemd/system/painel-tft-can0.service
+  sed "s|__ROOT__|$ROOT|g" "$ROOT/systemd/painel-tft-can0.service" > "$CAN_UNIT"
+  chmod 644 "$CAN_UNIT"
+  install -m 644 "$ROOT/systemd/lancer-painel.service.d/can.conf" "$DROPIN_DIR/can.conf"
+  echo "Chave de 120 Ω do HAT: deixe OFF no OBD2 do carro. CAN-H pino 6, CAN-L pino 14, GND."
+else
+  rm -f "$DROPIN_DIR/can.conf"
+fi
+if [[ "$WITH_HOTSPOT" -eq 1 ]]; then
+  echo "==> Hotspot Wi-Fi PainelTFT"
+  HOTSPOT_UNIT=/etc/systemd/system/painel-tft-hotspot.service
+  sed "s|__ROOT__|$ROOT|g" "$ROOT/systemd/painel-tft-hotspot.service" > "$HOTSPOT_UNIT"
+  chmod 644 "$HOTSPOT_UNIT"
+  "$ROOT/scripts/setup-hotspot.sh" || echo "AVISO: hotspot não subiu agora; o serviço tenta no boot."
+fi
 
 HAS_DESKTOP=0
 if [[ -x /usr/bin/labwc || -x /usr/bin/wayfire || -d /etc/lightdm || -d /usr/share/xsessions || -d /usr/share/wayland-sessions ]]; then
@@ -234,6 +271,12 @@ chmod 644 "$CLUSTER_UNIT"
 
 systemctl daemon-reload
 systemctl enable lancer-painel.service
+if [[ "$WITH_CAN" -eq 1 ]]; then
+  systemctl enable painel-tft-can0.service
+fi
+if [[ "$WITH_HOTSPOT" -eq 1 ]]; then
+  systemctl enable painel-tft-hotspot.service
+fi
 if [[ "$HAS_DESKTOP" == "1" ]]; then
   systemctl disable --now painel-tft-cluster.service >/dev/null 2>&1 || true
   systemctl disable --now lancer-painel-kiosk.service >/dev/null 2>&1 || true
@@ -272,6 +315,8 @@ Pronto.
   Tela:    ${HDMI} em 1920×720 (reinicie para o vídeo e o consoleblank valerem)
   Painel:  systemctl status lancer-painel
   Kiosk:   http://localhost:8080/?layout=cluster
+  Android: http://10.42.0.1:8080/?layout=multimidia  (se --with-hotspot)
+  CAN:     cristal ${CAN_OSC} Hz; terminação 120 Ω do HAT OFF no carro
   Usuário: ${PI_USER}
 
 Alimentação: conversor 12 V → 5 V na ignição (ACC), com fusível no 12 V.

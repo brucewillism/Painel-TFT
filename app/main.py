@@ -102,11 +102,15 @@ async def lifespan(app: FastAPI):
     state.derived = DerivedComputer(state.store, cfg)
     state.vehicle = build_vehicle_source(cfg.get("source", "simulator"), state.store, cfg)
     ok = state.vehicle.connect()
+    state.store.set_meta("vehicle_link", "connected" if ok else "waiting")
     log.info("Fonte do veículo: %s conectada=%s", state.vehicle.name, ok)
-    try:
-        state.vehicle.discover()
-    except Exception as exc:
-        log.warning("Descoberta de PIDs falhou: %s", exc)
+    if ok:
+        try:
+            state.vehicle.discover()
+        except Exception as exc:
+            log.warning("Descoberta de PIDs falhou: %s", exc)
+    else:
+        log.warning("Fonte %s ainda offline; o agendador reconecta sozinho", state.vehicle.name)
 
     vin = None
     try:
@@ -155,6 +159,34 @@ async def lifespan(app: FastAPI):
     state.sport.start()
 
     can_src = state.vehicle if getattr(state.vehicle, "name", "") == "can" else None
+    state.can_sniffer = None
+    can_cfg = cfg.get("can") or {}
+    want_sniff = bool(can_cfg.get("sniff", True)) and (
+        getattr(state.vehicle, "name", "") == "can" or str(can_cfg.get("mode") or "") == "listen"
+    )
+    if want_sniff:
+        from .can_sniffer import CanSniffer
+
+        def _on_frame(frame: dict) -> None:
+            src = state.vehicle
+            if src is not None and hasattr(src, "last_frames"):
+                frames = list(getattr(src, "last_frames") or [])
+                arb = int(frame.get("id") or 0)
+                frames = [fr for fr in frames if int(fr.get("id", -1)) != arb]
+                frames.append({"id": arb, "data": list(frame.get("data") or [])})
+                src.last_frames = frames[-64:]
+            if src is not None and hasattr(src, "_apply_decoded") and str((state.cfg.get("can") or {}).get("mode") or "") == "listen":
+                try:
+                    src._apply_decoded(int(frame.get("id") or 0), bytes(frame.get("data") or []))
+                except Exception:
+                    pass
+
+        state.can_sniffer = CanSniffer(state.store, cfg, on_frame=_on_frame)
+        state.can_sniffer.start()
+        if can_src is None:
+            can_src = state.vehicle
+    elif getattr(state.vehicle, "name", "") != "simulator":
+        state.store.set_meta("can_sniff_live", False)
     state.gear = GearSource(state.store, cfg, can_source=can_src)
     state.lights = LightsSource(state.store, cfg, can_source=can_src)
     state.scheduler.gear = state.gear
@@ -182,6 +214,11 @@ async def lifespan(app: FastAPI):
         try:
             if state.gps:
                 state.gps.stop()
+        except Exception:
+            pass
+        try:
+            if getattr(state, "can_sniffer", None):
+                state.can_sniffer.stop()
         except Exception:
             pass
         try:
@@ -265,6 +302,7 @@ def health() -> dict:
         "version": __version__,
         "source": state.store.get_meta("source"),
         "vehicle_connected": state.store.get_meta("vehicle_connected"),
+        "vehicle_link": state.store.get_meta("vehicle_link", "waiting"),
         "gps_connected": state.store.get_meta("gps_connected"),
         "uptime_s": round(time.time() - state.store.get_meta("started_at", time.time()), 1),
     }
@@ -773,9 +811,15 @@ def vehicle_io() -> dict:
     cfg = getattr(state, "cfg", None) or {}
     can = cfg.get("can") or {}
     from .can_decode import STUBS, describe
+    from .can_profiles import list_can_profiles
+    from . import profiles as vehicle_profiles
     return {
         "harness": cfg.get("harness") or {},
-        "can": {k: can.get(k) for k in ("mode", "ecu", "bitrate", "channel", "apply_ecu")},
+        "can": {k: can.get(k) for k in ("mode", "ecu", "bitrate", "channel", "apply_ecu", "oscillator", "sniff", "profile")},
+        "can_bitrate_active": (state.store.get_meta("can_bitrate") if getattr(state, "store", None) else None),
+        "can_profiles": list_can_profiles(),
+        "vehicle_profiles": [{"id": p.get("id"), "name": p.get("name") or p.get("id")} for p in vehicle_profiles.list_profiles()],
+        "vehicle_profile": (cfg.get("profile_id") or cfg.get("profile") or "auto"),
         "ecu_note": describe(str(can.get("ecu") or "")),
         "ecu_stubs": STUBS,
         "power": (state.store.get_meta("power") if getattr(state, "store", None) else None) or {"state": "run", "enabled": False},
@@ -783,7 +827,45 @@ def vehicle_io() -> dict:
         "update": {"enabled": bool((cfg.get("update") or {}).get("enabled"))},
         "live": _live_signals(),
         "sniff": (state.store.get_meta("can_sniff") if getattr(state, "store", None) else None) or [],
+        "sniff_live": bool(state.store.get_meta("can_sniff_live")) if getattr(state, "store", None) else False,
+        "vehicle_link": (state.store.get_meta("vehicle_link") if getattr(state, "store", None) else None) or "waiting",
     }
+
+
+@app.get("/api/can/sniff")
+def can_sniff() -> dict:
+    sniff = getattr(state, "can_sniffer", None)
+    frames = sniff.snapshot() if sniff else ((state.store.get_meta("can_sniff") if getattr(state, "store", None) else None) or [])
+    return {
+        "live": bool(sniff),
+        "channel": ((getattr(state, "cfg", None) or {}).get("can") or {}).get("channel", "can0"),
+        "frames": frames,
+    }
+
+
+@app.get("/api/can/sniff/export")
+def can_sniff_export() -> PlainTextResponse:
+    sniff = getattr(state, "can_sniffer", None)
+    body = sniff.export_candump() if sniff else ""
+    if not body:
+        frames = (state.store.get_meta("can_sniff") if getattr(state, "store", None) else None) or []
+        from .can_sniffer import format_candump
+        channel = ((getattr(state, "cfg", None) or {}).get("can") or {}).get("channel", "can0")
+        body = "".join(format_candump(fr, channel) + "\n" for fr in frames)
+    return PlainTextResponse(body, media_type="text/plain; charset=utf-8")
+
+
+@app.post("/api/can/sniff/clear")
+def can_sniff_clear(request: Request) -> dict:
+    _deny_valet("ajustes")
+    if not _allow_write(request):
+        raise HTTPException(401, "Pareie o app com o PIN para limpar o sniffer.")
+    sniff = getattr(state, "can_sniffer", None)
+    if sniff:
+        sniff.clear()
+    elif getattr(state, "store", None):
+        state.store.set_meta("can_sniff", [])
+    return {"ok": True, "frames": []}
 
 
 @app.put("/api/vehicle-io")
@@ -795,7 +877,18 @@ def put_vehicle_io(body: VehicleIoBody, request: Request) -> dict:
     if body.harness:
         cfg.setdefault("harness", {}).update(body.harness)
     if body.can:
+        from .can_profiles import apply_can_profile
         cfg.setdefault("can", {}).update(body.can)
+        if body.can.get("profile"):
+            apply_can_profile(cfg, str(body.can.get("profile")))
+        src = getattr(state, "vehicle", None)
+        if src is not None and getattr(src, "name", "") == "can":
+            src.cfg = cfg
+            try:
+                src.disconnect()
+            except Exception:
+                pass
+            state.store.set_meta("vehicle_link", "reconnecting")
     if body.power:
         cfg.setdefault("power", {}).update(body.power)
     if getattr(state, "lights", None):

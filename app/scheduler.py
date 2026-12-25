@@ -35,6 +35,13 @@ class PollScheduler:
         self._slow: list[int] = []
         self.gear = None
         self.lights = None
+        recon = cfg.get("reconnect") or {}
+        self._reconnect_enabled = bool(recon.get("enabled", True))
+        self._reconnect_min = max(0.2, float(recon.get("min_s", 0.5)))
+        self._reconnect_max = max(self._reconnect_min, float(recon.get("max_s", 8.0)))
+        self._reconnect_delay = self._reconnect_min
+        self._next_reconnect = 0.0
+        self._was_connected = bool(getattr(source, "connected", False))
 
     def start(self) -> None:
         self._stop.clear()
@@ -95,9 +102,15 @@ class PollScheduler:
         last_cvt = 0.0
         while not self._stop.is_set():
             if not self.source.connected:
-                if self._stop.wait(0.5):
+                self._handle_disconnect()
+                if self._stop.wait(0.2):
                     break
                 continue
+            if not self._was_connected:
+                self._after_reconnect()
+            self._was_connected = True
+            self.store.set_meta("vehicle_link", "connected")
+            self.store.set_meta("vehicle_connected", True)
             budget = max(1.0, float(self.source.poll_budget_per_s))
             slot = 1.0 / budget
             t0 = time.time()
@@ -172,3 +185,51 @@ class PollScheduler:
             sleep_for = max(0.0, used * slot - elapsed)
             if self._stop.wait(sleep_for if sleep_for > 0 else 0.01):
                 break
+
+    def _handle_disconnect(self) -> None:
+        self.store.set_meta("vehicle_connected", False)
+        if self._was_connected:
+            log.warning("Fonte %s caiu; tentando reconectar", getattr(self.source, "name", "?"))
+            try:
+                self.source.disconnect()
+            except Exception:
+                log.debug("disconnect após queda falhou", exc_info=True)
+            self._was_connected = False
+            self._reconnect_delay = self._reconnect_min
+            self._next_reconnect = 0.0
+        if not self._reconnect_enabled:
+            self.store.set_meta("vehicle_link", "waiting")
+            return
+        now = time.time()
+        if now < self._next_reconnect:
+            self.store.set_meta("vehicle_link", "reconnecting")
+            return
+        self.store.set_meta("vehicle_link", "reconnecting")
+        ok = False
+        try:
+            ok = bool(self.source.connect())
+        except Exception as exc:
+            log.debug("reconnect falhou: %s", exc)
+            ok = False
+        if ok:
+            self._after_reconnect()
+            return
+        self.store.set_meta("vehicle_link", "waiting")
+        self._next_reconnect = now + self._reconnect_delay
+        self._reconnect_delay = min(self._reconnect_max, self._reconnect_delay * 1.6)
+
+    def _after_reconnect(self) -> None:
+        try:
+            self.source.discover()
+        except Exception as exc:
+            log.warning("Descoberta após reconectar falhou: %s", exc)
+        try:
+            self.rebuild_queues()
+        except Exception:
+            log.debug("rebuild_queues após reconectar falhou", exc_info=True)
+        self._was_connected = True
+        self._reconnect_delay = self._reconnect_min
+        self._next_reconnect = 0.0
+        self.store.set_meta("vehicle_connected", True)
+        self.store.set_meta("vehicle_link", "connected")
+        log.info("Fonte %s reconectada", getattr(self.source, "name", "?"))

@@ -42,7 +42,8 @@ html.layout-cluster body {
 }
 html.layout-cluster * { cursor: none; }
 
-html.layout-cluster body > *:not(#cluster) { display: none !important; }
+html.layout-cluster body > *:not(#cluster):not(#touch-dock) { display: none !important; }
+html.layout-cluster:not(.layout-multimidia) #touch-dock { display: none !important; }
 
 html.layout-cluster #cluster {
   display: grid;
@@ -99,6 +100,59 @@ html.layout-cluster #cluster {
   color: var(--c-text);
   border-color: var(--c-accent);
   box-shadow: var(--c-num-shadow);
+}
+.cluster-pills span[data-ok="wait"] {
+  color: #ffb000;
+  border-color: #ffb000;
+}
+
+html.layout-multimidia,
+html.layout-multimidia body {
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  cursor: default;
+  background: #000;
+}
+html.layout-multimidia * { cursor: pointer; }
+html.layout-multimidia #cluster {
+  position: absolute;
+  left: var(--mm-left, 0px);
+  top: var(--mm-top, 0px);
+  transform: scale(var(--mm-scale, 1));
+  transform-origin: top left;
+}
+#touch-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  z-index: 40;
+  padding: 8px 10px;
+  border: 1px solid rgba(0, 216, 255, 0.35);
+  background: rgba(0, 8, 12, 0.82);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+#touch-dock[hidden] { display: none !important; }
+#touch-dock.idle {
+  opacity: 0.55;
+}
+#touch-dock button,
+#touch-dock a {
+  min-width: 96px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid rgba(0, 216, 255, 0.45);
+  background: #041018;
+  color: #f7feff;
+  font: 700 14px Rajdhani, sans-serif;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  text-align: center;
 }
 
 .cluster-body {

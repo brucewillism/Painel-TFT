@@ -4,7 +4,7 @@ Painel para **Raspberry Pi 4 ou 5**, com qualquer carro que fale OBD2
 (ELM327 ou HAT CAN). O Mitsubishi Lancer HL 2016 (Brasil, CVT) entra como
 **um dos perfis de exemplo**, não como o único modelo suportado.
 
-Dois formatos, o mesmo backend:
+Três formatos, o mesmo backend:
 
 - **7" (800×480)** — central auxiliar, com toque. O cluster de fábrica fica
   no lugar; esta tela entra no console ou num suporte.
@@ -12,11 +12,14 @@ Dois formatos, o mesmo backend:
   instrumentos** (sem toque, ~300 nits, atrás da pala). Velocidade à
   esquerda, rotação à direita, e no meio marcha, combustível, temperatura,
   tensão, viagem, avisos, relógio e mapa. A partir da **v0.5.0**.
+- **Multimídia 10" (1280×720 / 1024×600)** — central Android temporária
+  (ex.: Knup RA927) por Wi-Fi. O cluster 1920×720 é escalado para caber
+  na janela 16:9, com botões de toque para tema, vista, mídia e `/ajustes`.
 
 O formato segue a resolução (`auto`), `ui.layout` no `config.yaml`, a
-variável `PAINEL_LAYOUT`, ou a URL (`?layout=cluster` / `?layout=compact`).
-A URL ganha. Em `auto`, uma janela 1920×720 abre o cluster; 800×480 continua
-no HUD de 7".
+variável `PAINEL_LAYOUT`, ou a URL (`?layout=cluster` / `?layout=compact` /
+`?layout=multimidia`). A URL ganha. Em `auto`, uma janela 1920×720 abre o
+cluster; 1280×720 ou 1024×600 abre a multimídia; 800×480 continua no HUD de 7".
 
 ## O que ele mostra
 
@@ -154,17 +157,72 @@ Tudo nasce desligado, fora a tela de multimídia simulada. O ELM327 e o simulado
 - **Atualizar pelo celular:** `update.enabled: true` e o botão em `/ajustes`. Se o `git pull` falha, o repositório volta ao commit que estava rodando.
 - **Peças e preços:** `docs/pecas-ghost.md`.
 
-## Chicote, CAN e multimídia (0.9.0)
+## Universal — qualquer carro e qualquer central (0.11.0)
 
-Tudo nasce desligado, fora a tela de multimídia simulada. O ELM327 e o simulador seguem iguais.
+O padrão de CAN é o perfil **Universal OBD2-CAN** (`profiles/can/universal-obd2.yaml`):
+PID Mode 01 em ISO 15765 (RPM, velocidade, temperatura, acelerador, carga,
+tensão, DTCs). Serve na maioria dos carros com CAN a partir de ~2010.
+Em `/ajustes` dá para trocar o **perfil do carro** (tanque, câmbio, silhueta)
+e o **perfil CAN** (universal, Lancer 2016, FuelTech e as outras ECUs).
 
-- **Chicote:** `harness.enabled`. Optoacoplador PC817 nas entradas de 12 V, ADS1115 na boia. Mapa e prioridade em `/ajustes`. O desenho e a tabela para preencher os pinos do conector C-04 estão em `docs/ligacao-chicote.md`.
-- **CAN:** `scripts/setup-pi-kiosk.sh --with-can` sobe o MCP2515 em can0. `source: can` fala OBD ISO 15765 (0x7DF) e dispensa o ELM. `can.ecu: fueltech` entende o pacote simplificado público da FuelTech. Os IDs do Lancer estão em `profiles/can/lancer-2016.yaml` com `enabled: false` até o sniffer de `/ajustes` confirmar. Haltech, Link, ECUMaster e AEM não têm mapa único: o gancho avisa e espera um YAML.
-- **Multimídia:** tecla **M** ou o botão em `/ajustes`. Sem dongle é uma tela de ensaio; o receptor recomendado no Pi 4 é o LIVI com o Carlinkit CPC200-CCPA. Ré ou airbag saem dessa tela.
-- **Energia:** `power.enabled` entra em standby quando a ignição some e acorda na porta, no desarme, na ignição ou num pulso. O corte por tensão usa o ADS1115 ou o X728 (`power.x728`).
-- **Boot:** `sudo ./scripts/setup-pi-kiosk.sh --fast-boot` (pode junto com `--with-can`). `boot_delay=0`, splash do Pi desligado. O app continua no systemd, antes de depender do uso da tela.
-- **Atualizar pelo celular:** `update.enabled: true` e o botão em `/ajustes`. Se o `git pull` falha, o repositório volta ao commit que estava rodando.
-- **Peças e preços:** `docs/pecas-ghost.md`.
+O bitrate pode ficar em `auto`: o painel tenta 500 kbit/s e, se não houver
+tráfego, 250 kbit/s. Dá para fixar `500000` ou `250000` no `config.yaml`
+ou em `/ajustes`.
+
+A tela multimídia escala o cluster para qualquer central Android ou HDMI
+(800×480 continua o HUD 7"; 1920×720 continua o cluster; 1024×600,
+1280×720 e 1920×1080 entram em `multimidia` com botões de toque).
+
+O serviço continua se chamando `lancer-painel` e as variáveis `LANCER_*`
+seguem válidas, para não quebrar instalação antiga.
+
+## Fase 1 no Lancer 2016 — CAN 12 MHz, 10" e reconexão (0.11.0)
+
+Hardware desta fase: Raspberry Pi 4 (4 GB) + Waveshare RS485 CAN HAT
+(Rev 2.1, cristal **12 MHz**) nos pinos 6 (CAN-H) e 14 (CAN-L) do OBD2,
+e a central **Knup RA927 10"** como tela temporária por Wi-Fi. O cluster
+1920×720, o HUD 7" e o simulador continuam iguais.
+
+### Cristal do HAT
+
+Olhe o cristal metálico na placa:
+
+| Inscrição | Overlay |
+| --- | --- |
+| **12.000** / 12 MHz (Rev 2.1, placas atuais) | `oscillator=12000000,spimaxfrequency=2000000` |
+| **8.000** / 8 MHz (Rev 1.0, até ~2019) | `oscillator=8000000,spimaxfrequency=1000000` |
+| **16.000** / 16 MHz (alguns clones) | `oscillator=16000000,spimaxfrequency=2000000` |
+
+```bash
+sudo ./scripts/setup-pi-kiosk.sh --with-can --can-osc 12000000
+# placa antiga: --can-osc 8000000
+```
+
+O padrão de `--with-can` é **12000000**. Detalhes em [docs/can.md](docs/can.md).
+
+**A chave de terminação de 120 Ω do HAT fica OFF** quando o HAT entra no
+CAN que o carro já tem. O Lancer já termina o barramento nas pontas; uma
+terceira resistência derruba a rede.
+
+`--with-can` também instala `painel-tft-can0.service` (sobe `can0` a
+500 kbit/s antes do painel) e um drop-in `LANCER_SOURCE=can`. Sem esse
+drop-in, o serviço lê `source:` do `config.yaml` — não força mais
+`LANCER_SOURCE=obd`.
+
+Se o Pi ligar antes da ignição, o pill mostra **SEM ECU** / **LIGANDO** e
+o software reconecta sozinho. Em `/ajustes` o sniffer lista IDs ao vivo,
+bytes que mudaram e exporta um texto estilo `candump`.
+
+### Central 10" e hotspot
+
+```bash
+sudo ./scripts/setup-pi-kiosk.sh --with-can --with-hotspot
+```
+
+O Pi sobe o SSID **PainelTFT**. A senha fica em
+`/var/lib/painel-tft/hotspot.psk` (fora do git). Na RA927: conecte no
+hotspot e abra `http://10.42.0.1:8080/?layout=multimidia`. Sem teclado:
+a barra inferior troca tema, vista, mídia e abre Ajustes.
 
 ## Cluster 12,3" 1920×720 (no lugar do painel)
 
@@ -183,16 +241,17 @@ o painel já tinha. Os dados são os mesmos do WebSocket `/ws`.
 
 ```yaml
 ui:
-  layout: auto       # auto | cluster | compact
+  layout: auto       # auto | cluster | compact | multimidia
 ```
 
 | Como | Efeito |
 | --- | --- |
-| `layout: auto` (padrão) | Cluster se a janela tiver pelo menos 1600×600 e proporção ≥ 2 (1920×720 entra). Senão, o HUD 7". |
+| `layout: auto` (padrão) | Cluster se a janela tiver pelo menos 1600×600 e proporção ≥ 2 (1920×720 entra). 16:9 a partir de 960×540 (1280×720, 1024×600) vira multimídia. Senão, o HUD 7". |
 | `layout: cluster` | Sempre o cluster. É a linha que se muda para deixar 1920×720 fixo. |
 | `layout: compact` | Sempre o 7" 800×480. |
+| `layout: multimidia` | Sempre a central 10" 16:9, com escala e botões de toque. |
 | `PAINEL_LAYOUT=cluster` | O mesmo que `layout: cluster`, sem editar o YAML. O serviço instalado pelo script abaixo exporta isso. |
-| `?layout=cluster` ou `?layout=compact` | Ganha da configuração. `1920x720` e `7` também valem. |
+| `?layout=cluster`, `?layout=compact` ou `?layout=multimidia` | Ganha da configuração. `1920x720`, `7`, `1280x720` e `1024x600` também valem. |
 
 O kiosk da barra abre `http://localhost:8080/?layout=cluster&page=gauges&nointro=1`.
 
@@ -452,12 +511,15 @@ edite `/etc/default/gpsd` com `DEVICES="/dev/ttyACM0"`.
 
 ### Fase 2 — HAT MCP2515 (SocketCAN)
 
-No `config.txt` do Pi (exemplo, ajuste os pinos do seu HAT):
+Confira o cristal na placa. Waveshare RS485 CAN HAT Rev 2.1 usa **12 MHz**:
 
 ```
 dtparam=spi=on
-dtoverlay=mcp2515-can0,oscillator=8000000,interrupt=25
+dtoverlay=mcp2515-can0,oscillator=12000000,interrupt=25,spimaxfrequency=2000000
 ```
+
+Rev 1.0 (8 MHz): `oscillator=8000000,spimaxfrequency=1000000`.
+Clone 16 MHz: `oscillator=16000000`.
 
 No boot (ou num `systemd`):
 
@@ -465,7 +527,9 @@ No boot (ou num `systemd`):
 sudo ip link set can0 up type can bitrate 500000
 ```
 
-E no `config.yaml`: `source: can`. A interface do painel não muda.
+`setup-pi-kiosk.sh --with-can` grava o overlay, instala `painel-tft-can0.service`
+e aponta o painel para `source: can`. A chave de **120 Ω do HAT fica OFF**
+no OBD2 do carro. A interface do painel não muda.
 
 ## Rodar em modo simulador (sem o carro)
 

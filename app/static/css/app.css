@@ -214,6 +214,7 @@ body.perf .brand-name { text-shadow: none; }
 }
 .pill[data-ok="1"] { background: #3a1010; color: var(--ok); }
 .pill[data-ok="0"] { color: var(--hot); background: #2a0a0a; }
+.pill[data-ok="wait"] { color: #ffb000; background: #2a1c08; }
 .pill-src { color: var(--orange); background: #2a1408; }
 .alert-chip {
   background: var(--hot);

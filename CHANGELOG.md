@@ -1,6 +1,17 @@
 # Histórico
 
+## 0.11.0
+
+- CAN: o overlay do MCP2515 deixa de assumir 16 MHz. `--can-osc` aceita 12 MHz (padrão, Waveshare Rev 2.1), 8 MHz e 16 MHz, com `spimaxfrequency` correspondente. README e `docs/can.md` explicam como ler o cristal e que a terminação de 120 Ω do HAT fica OFF no OBD2 do carro.
+- `lancer-painel.service` respeita `source:` do `config.yaml`. `--with-can` instala `painel-tft-can0.service` (can0 a 500 kbit/s) e um drop-in `LANCER_SOURCE=can`.
+- Se a ignição ainda não ligou, ou se OBD/CAN cai, o painel reconecta com backoff e mostra SEM ECU / LIGANDO.
+- Sniffer real em `can0`, independente do simulador: IDs, bytes que mudam, exportação candump. ISO-TP aceita 0x7E8–0x7EF e manda flow-control para 0x7E0–0x7E7.
+- Layout `multimidia` para central 10" 16:9 (1280×720 / 1024×600), com escala e barra de toque. Cluster 1920×720 e HUD 7" permanecem. `--with-hotspot` sobe o SSID PainelTFT.
+- `config.yaml` tinha duas chaves `media:`; as duas configurações ficaram no mesmo bloco.
+- Perfil CAN padrão `universal-obd2` (PID OBD2 ISO 15765). `/ajustes` troca o perfil do carro e o perfil CAN. Bitrate `auto` entre 500 e 250 kbit/s. Layout multimídia escala para qualquer central (1024×600, 1280×720, 1920×1080). O serviço `lancer-painel` e `LANCER_*` continuam iguais.
+
 ## 0.10.0
+
 
 - Seis temas novos, cada um com desenho de medidor, tipo, moldura e disposição: Premium, Virtual, Corrida, Pista, Vidro e Showroom. Entram no ciclo da tecla T, em `?theme=` e nas miniaturas de `/ajustes`. As luzes-espia, a multimídia e os cartões de ECU continuam em todos.
 - Corrida mostra a barra de shift light e volta/delta. Pista pisca vermelho quando um valor passa do limite.
