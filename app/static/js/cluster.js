@@ -300,7 +300,11 @@
     var meta = snap.meta || {};
     var obd = $("cluster-obd");
     var gps = $("cluster-gps");
-    if (obd) obd.dataset.ok = meta.vehicle_connected ? "1" : "0";
+    var link = meta.vehicle_link || (meta.vehicle_connected ? "connected" : "waiting");
+    if (obd) {
+      obd.dataset.ok = meta.vehicle_connected ? "1" : (link === "reconnecting" ? "wait" : "0");
+      obd.textContent = meta.vehicle_connected ? "OBD" : (link === "reconnecting" ? "LIGANDO" : "SEM ECU");
+    }
     if (gps) gps.dataset.ok = meta.gps_connected ? "1" : "0";
     setText("cluster-src", String(meta.source || "—").toUpperCase());
 
@@ -330,7 +334,7 @@
 
   function mount(cfg) {
     mapCfg = cfg || mapCfg || {};
-    if (document.documentElement.classList.contains("layout-cluster")) setActive(true);
+    if (document.documentElement.classList.contains("layout-cluster") || document.documentElement.classList.contains("layout-multimidia")) setActive(true);
   }
 
   function clock(text) { setText("cluster-clock", text); }

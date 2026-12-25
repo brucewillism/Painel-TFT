@@ -130,6 +130,8 @@ def decode_profile(arb_id: int, data: bytes, profile: dict) -> dict[str, float]:
 
 def decode_frame(arb_id: int, data: bytes, ecu: str, profile: dict | None = None) -> dict[str, float]:
     name = (ecu or "").lower()
+    if name in {"universal", "universal-obd2", "obd2", "obd"}:
+        return {}
     if name in {"fueltech", "ftcan"}:
         return decode_fueltech(arb_id, data)
     if name in STUBS and not profile:
@@ -141,6 +143,8 @@ def decode_frame(arb_id: int, data: bytes, ecu: str, profile: dict | None = None
 
 def describe(ecu: str) -> str:
     key = (ecu or "").lower()
+    if key in {"universal", "universal-obd2", "obd2", "obd"}:
+        return "OBD2 padrão ISO 15765 (RPM, velocidade, temperatura, carga, tensão, DTCs). Serve na maioria dos carros CAN."
     if key in {"fueltech", "ftcan"}:
         return "Pacotes simplificados FTCAN 2.0 (manual FT450/550/600)."
     if key == "lancer":

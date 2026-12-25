@@ -26,6 +26,8 @@ def test_config_accent_default_arc() -> None:
     assert cfg["phone"]["enabled"] is True
     assert cfg["carplay"]["enabled"] is True
     assert cfg["media"]["eq"] == [0, 0, 0, 0, 0]
+    assert cfg["media"]["backend"] == "mock"
+    assert cfg["media"]["dongle"] == "CPC200-CCPA"
     assert any(abs(p["mhz"] - 90.5) < 0.01 for p in cfg["media"]["fm"]["presets"])
     loaded = load(ROOT / "config.yaml")
     assert loaded["ui"]["accent"] == "arc"
@@ -86,8 +88,9 @@ def test_fm_mock_tune() -> None:
     assert stopped["playing"] is False
 
 
-def test_media_library_and_eq() -> None:
-    player = MediaPlayer({"media": {"music_dir": "data/music", "volume": 70, "eq": [0, 0, 0, 0, 0], "radio": []}})
+def test_media_library_and_eq(tmp_path: Path) -> None:
+    (tmp_path / "demo.wav").write_bytes(b"RIFF" + b"\x00" * 40)
+    player = MediaPlayer({"media": {"music_dir": str(tmp_path), "volume": 70, "eq": [0, 0, 0, 0, 0], "radio": []}})
     snap = player.snapshot()
     assert snap["volume"] == 70
     assert snap["eq"] == [0, 0, 0, 0, 0]

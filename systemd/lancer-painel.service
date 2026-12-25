@@ -1,5 +1,5 @@
 [Unit]
-Description=Painel TFT Lancer HL 2016
+Description=Painel TFT (qualquer veículo)
 After=network-online.target bluetooth.service gpsd.service
 Wants=network-online.target
 
@@ -7,8 +7,9 @@ Wants=network-online.target
 Type=simple
 User=__USER__
 WorkingDirectory=__ROOT__
-Environment=LANCER_SOURCE=obd
-Environment=LANCER_OBD_PORT=/dev/rfcomm0
+# A fonte (simulator | obd | can) vem do config.yaml.
+# Variáveis LANCER_SOURCE / PAINEL_SOURCE, se existirem, ainda ganham.
+# --with-can grava um drop-in com LANCER_SOURCE=can.
 Environment=LANCER_ALLOW_SHUTDOWN=1
 Environment=PYTHONUNBUFFERED=1
 ExecStart=__ROOT__/.venv/bin/python -m uvicorn app.main:app --host 0.0.0.0 --port 8080

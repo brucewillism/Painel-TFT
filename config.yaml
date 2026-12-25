@@ -10,6 +10,12 @@ transmission: cvt         # cvt | manual | auto  (sobrescrito pelo perfil ativo)
 host: "0.0.0.0"
 port: 8080
 
+# Se o Pi ligar antes da ignição, ou se o ELM/CAN cair, o painel tenta de novo.
+reconnect:
+  enabled: true
+  min_s: 0.5
+  max_s: 8.0
+
 obd:
   port: /dev/rfcomm0       # rfcomm após parear o ELM327, ou /dev/ttyUSB0
   baudrate: 38400
@@ -18,14 +24,17 @@ obd:
 
 can:
   channel: can0
-  bitrate: 500000
+  bitrate: auto            # auto | 500000 | 250000
   interface: socketcan
   request_id: 0x7DF        # broadcast funcional OBD2
-  response_id: 0x7E8       # ECU motora típica
+  response_id: 0x7E8       # ECU motora típica; respostas 0x7E8–0x7EF também entram
   timeout_s: 0.08
+  oscillator: 12000000     # cristal do HAT: 12 MHz (Rev 2.1), 8 MHz (Rev 1.0) ou 16 MHz
+  sniff: true              # escuta passiva em can0 para o sniffer de /ajustes
+  profile: universal-obd2  # universal-obd2 | lancer-2016 | fueltech | …
   # listen: decodifica quadros de broadcast (ECU preparada). obd: ISO 15765 no lugar do ELM.
   mode: obd                # obd | listen
-  ecu: fueltech            # fueltech | lancer | haltech | link | ecumaster | aem | megasquirt
+  ecu: universal           # universal | lancer | fueltech | haltech | link | ecumaster | aem | megasquirt
   apply_ecu: false         # true grava no painel o que o decoder achar. No simulador os sinais já vêm direto.
 
 gps:
@@ -63,8 +72,9 @@ ui:
   # Formato da tela. auto = cluster se a janela for 1920×720 (larga, altura até 960);
   # senão o HUD 7" 800×480. Para o LCD 12,3" no lugar do cluster, troque para cluster
   # (ou exporte PAINEL_LAYOUT=cluster — é o que scripts/setup-pi-kiosk.sh faz).
-  # A URL ganha dos dois: ?layout=cluster ou ?layout=compact.
-  layout: auto             # auto | cluster | compact
+  # A URL ganha: ?layout=cluster, ?layout=compact ou ?layout=multimidia.
+  # multimidia = central 10" 16:9 (1280×720 / 1024×600) com toque.
+  layout: auto             # auto | cluster | compact | multimidia
   # Tema visual inteiro (medidores, tipo, moldura, fundo), não só a cor.
   # hud | classic | moderno | gamer | esportivo | retro | noite
   # A URL ?theme= ganha daqui. PAINEL_THEME / LANCER_THEME também.
@@ -179,6 +189,11 @@ media:
       - {name: "Band FM", mhz: 96.1}
       - {name: "Mix FM", mhz: 106.3}
       - {name: "USP FM", mhz: 93.7}
+  # Receptor CarPlay/Android Auto no Pi. mock não abre processo. livi é o recomendado.
+  enabled: true
+  backend: mock            # mock | livi
+  launch: false
+  dongle: CPC200-CCPA
 
 phone:
   enabled: true              # HFP via oFono/BlueZ; mock no simulador
@@ -323,13 +338,6 @@ power:
   shutdown_always: false
   hardware: false
   x728: false
-
-# Multimídia. mock não abre processo. livi é o receptor recomendado no Pi 4.
-media:
-  enabled: true
-  backend: mock            # mock | livi
-  launch: false
-  dongle: CPC200-CCPA
 
 # git pull pelo celular. Falso até você querer. O rollback volta ao commit anterior.
 update:

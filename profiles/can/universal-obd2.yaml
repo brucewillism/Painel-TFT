@@ -1,0 +1,21 @@
+# Perfil CAN padrão: OBD2 sobre ISO 15765 (11-bit).
+# Funciona em praticamente qualquer carro com CAN (~2010+) usando PIDs
+# Mode 01 / Mode 03. Não depende de IDs proprietários de fabricante.
+id: universal-obd2
+name: Universal OBD2-CAN
+mode: obd
+bitrate: auto
+request_id: 0x7DF
+response_id: 0x7E8
+confidence: standard
+pids:
+  rpm: 0x0C
+  speed: 0x0D
+  coolant_temp: 0x05
+  throttle: 0x11
+  engine_load: 0x04
+  battery_voltage: 0x42
+  fuel_level: 0x2F
+  dtc: 0x03
+signals: {}
+note: "Pedido 0x7DF, respostas 0x7E8–0x7EF. Bitrate 500 kbit/s na maioria dos carros; 250 kbit/s em alguns comerciais. Use auto para detectar."

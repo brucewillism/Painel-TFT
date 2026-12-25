@@ -56,12 +56,35 @@ def fast_block() -> str:
     )
 
 
-def can_block(interrupt: int = 25) -> str:
+ALLOWED_CAN_OSC = (8000000, 12000000, 16000000)
+DEFAULT_CAN_OSC = 12000000
+
+
+def normalize_can_osc(value: int | str | None) -> int:
+    try:
+        osc = int(value) if value is not None else DEFAULT_CAN_OSC
+    except (TypeError, ValueError) as exc:
+        raise ValueError("cristal CAN inválido (use 8000000, 12000000 ou 16000000)") from exc
+    if osc not in ALLOWED_CAN_OSC:
+        raise ValueError("cristal CAN inválido (use 8000000, 12000000 ou 16000000)")
+    return osc
+
+
+def spi_max_for_osc(oscillator: int) -> int:
+    """Waveshare: 8 MHz → 1 MHz SPI; 12/16 MHz → 2 MHz SPI."""
+    return 1000000 if int(oscillator) == 8000000 else 2000000
+
+
+def can_block(interrupt: int = 25, oscillator: int = DEFAULT_CAN_OSC) -> str:
+    osc = normalize_can_osc(oscillator)
+    spi = spi_max_for_osc(osc)
+    mhz = osc // 1_000_000
     return (
         f"{CAN_BEGIN}\n"
-        "# HAT MCP2515 (Waveshare RS485 CAN: cristal 16 MHz, INT no BCM 25).\n"
+        f"# HAT MCP2515 (Waveshare RS485 CAN: cristal {mhz} MHz, INT no BCM 25).\n"
+        "# Confira o cristal impresso na placa. A chave de 120 Ω do HAT fica OFF no OBD2 do carro.\n"
         "dtparam=spi=on\n"
-        f"dtoverlay=mcp2515-can0,oscillator=16000000,interrupt={int(interrupt)}\n"
+        f"dtoverlay=mcp2515-can0,oscillator={osc},interrupt={int(interrupt)},spimaxfrequency={spi}\n"
         f"{CAN_END}\n"
     )
 
@@ -71,8 +94,8 @@ def patch_fast_text(text: str) -> str:
     return body
 
 
-def patch_can_text(text: str, interrupt: int = 25) -> str:
-    body = _CAN_RE.sub("", text).rstrip() + "\n\n" + can_block(interrupt)
+def patch_can_text(text: str, interrupt: int = 25, oscillator: int = DEFAULT_CAN_OSC) -> str:
+    body = _CAN_RE.sub("", text).rstrip() + "\n\n" + can_block(interrupt, oscillator)
     return body
 
 

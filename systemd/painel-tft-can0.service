@@ -1,0 +1,16 @@
+[Unit]
+Description=Sobe SocketCAN can0 (500/250 kbit/s ou auto)
+After=sys-subsystem-net-devices-can0.device
+Wants=sys-subsystem-net-devices-can0.device
+Before=lancer-painel.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=CAN_IFACE=can0
+Environment=CAN_BITRATE=auto
+ExecStart=__ROOT__/scripts/can0-up.sh
+ExecStop=/sbin/ip link set can0 down
+
+[Install]
+WantedBy=multi-user.target

@@ -61,6 +61,7 @@ class ObdVehicleSource(VehicleSource):
             log.error("python-OBD não instalado: %s", exc)
             return False
 
+        self.disconnect()
         port = self.cfg.get("obd", {}).get("port", "/dev/rfcomm0")
         baud = int(self.cfg.get("obd", {}).get("baudrate", 38400))
         timeout = float(self.cfg.get("obd", {}).get("timeout_s", 1.5))
@@ -70,10 +71,13 @@ class ObdVehicleSource(VehicleSource):
         except Exception as exc:
             log.error("Falha ao abrir OBD: %s", exc)
             self._connected = False
+            self.store.set_meta("vehicle_connected", False)
+            self.store.set_meta("vehicle_link", "waiting")
             return False
 
         self._connected = bool(self._conn and self._conn.is_connected())
         self.store.set_meta("vehicle_connected", self._connected)
+        self.store.set_meta("vehicle_link", "connected" if self._connected else "waiting")
         self.store.set_meta("source", self.name)
         if self._connected:
             log.info("ELM327 conectado. Protocolo: %s", self._conn.protocol_name())

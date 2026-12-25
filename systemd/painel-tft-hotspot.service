@@ -1,0 +1,13 @@
+[Unit]
+Description=Hotspot Wi-Fi PainelTFT para a central Android
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=__ROOT__/scripts/setup-hotspot.sh --up
+ExecStop=/usr/bin/nmcli connection down PainelTFT
+
+[Install]
+WantedBy=multi-user.target

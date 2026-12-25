@@ -111,16 +111,53 @@ def normalize_hex(value: str | None, fallback: str = DEFAULT_ACCENT_HEX) -> str:
 
 _LAYOUT_CLUSTER = {"cluster", "wide", "bar", "1920x720", "1920"}
 _LAYOUT_COMPACT = {"compact", "7", "7in", "800x480", "800"}
+_LAYOUT_MULTIMIDIA = {
+    "multimidia",
+    "multimedia",
+    "headunit",
+    "10",
+    "10in",
+    "1280x720",
+    "1024x600",
+    "1920x1080",
+    "1280",
+    "1024",
+    "9",
+    "9in",
+    "12",
+    "12in",
+}
 
 
 def normalize_layout(value: str | None) -> str:
-    """auto | cluster (1920×720) | compact (7\" 800×480)."""
+    """auto | cluster (1920×720) | compact (7\" 800×480) | multimidia (qualquer central)."""
     raw = str(value or "auto").strip().lower()
     if raw in _LAYOUT_CLUSTER:
         return "cluster"
     if raw in _LAYOUT_COMPACT:
         return "compact"
+    if raw in _LAYOUT_MULTIMIDIA:
+        return "multimidia"
     return "auto"
+
+
+def layout_for_viewport(width: int | float, height: int | float) -> str:
+    """Escolhe o formato pela janela.
+
+    1920×720 (barra larga) continua cluster. 800×480 continua o HUD 7".
+    Qualquer outra central a partir de 960×540 (9", 10", 12", 1280×720,
+    1024×600, 1920×1080) usa o modo multimídia escalado.
+    """
+    w = float(width or 0)
+    h = float(height or 0)
+    if h <= 0:
+        return "compact"
+    ratio = w / h
+    if w >= 1600 and 600 <= h <= 960 and ratio >= 2:
+        return "cluster"
+    if w >= 960 and h >= 540:
+        return "multimidia"
+    return "compact"
 
 
 def normalize_theme(value: str | None) -> str:
